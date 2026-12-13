@@ -1,11 +1,17 @@
-﻿@model IEnumerable<JobApplicationAutomation.Data.Entities.JobApplication>
+@model IEnumerable<JobApplicationAutomation.Data.Entities.JobApplication>
 
 @{
     ViewData["Title"] = "Job Applications";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Job Applications</h2>
+    <div>
+        <h2>Job Applications</h2>
+        @if (!string.IsNullOrWhiteSpace((string?)ViewBag.SelectedStage))
+        {
+            <p class="text-muted mb-0">Filtered stage: @ViewBag.SelectedStage · <a asp-action="Index">Clear filter</a></p>
+        }
+    </div>
     <a asp-action="Create" class="btn btn-primary">
         Create New Application
     </a>

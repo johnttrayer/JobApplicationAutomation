@@ -1,4 +1,4 @@
-using JobApplicationAutomation.Data.Context;
+﻿using JobApplicationAutomation.Data.Context;
 using JobApplicationAutomation.Data.Entities;
 using JobApplicationAutomation.Services.Interfaces;
 using JobApplicationAutomation.Services.Models;
@@ -100,47 +100,66 @@ public class JobOpportunityExtractionProcessingService
         var seenTitleCompanyKeys = new HashSet<string>(
             StringComparer.OrdinalIgnoreCase);
 
+        // When the recruiter does not disclose the client and no posting URL
+        // is available, only suppress a repeat from this same source email.
+        // A title-only match across different emails is not reliable enough:
+        // recruiters routinely advertise confidential client opportunities.
+        var seenSameEmailUnknownCompanyTitleKeys = new HashSet<string>(
+            StringComparer.OrdinalIgnoreCase);
+
         foreach (var opportunity in extraction.Opportunities)
         {
             var postingUrl = opportunity.PostingUrl?.Trim() ?? string.Empty;
             var jobTitle = opportunity.JobTitle?.Trim() ?? string.Empty;
             var companyName = opportunity.CompanyName?.Trim() ?? string.Empty;
 
-            // Check for an existing opportunity from this email
-            // Build normalized keys for duplicate detection.
-            if (string.IsNullOrWhiteSpace(jobTitle) ||
-                string.IsNullOrWhiteSpace(companyName))
+            // A job title is essential to create a useful opportunity.
+            // CompanyName is intentionally allowed to be empty because
+            // recruiter emails often withhold the end-client's identity.
+            if (string.IsNullOrWhiteSpace(jobTitle))
             {
                 result.DuplicatesSkipped++;
                 continue;
             }
 
-            var titleCompanyKey =
-                $"{jobTitle.ToUpperInvariant()}\u001F{companyName.ToUpperInvariant()}";
+            var hasCompanyName = !string.IsNullOrWhiteSpace(companyName);
+            var hasPostingUrl = !string.IsNullOrWhiteSpace(postingUrl);
+            var titleCompanyKey = hasCompanyName
+                ? $"{jobTitle.ToUpperInvariant()}\u001F{companyName.ToUpperInvariant()}"
+                : string.Empty;
+            var sameEmailUnknownCompanyTitleKey =
+                $"{message.GmailMessageId}\u001F{jobTitle.ToUpperInvariant()}";
 
-            // Check whether this opportunity has already appeared
-            // in the current extraction results.
+            // Prefer URL identity. Use title + company only when the
+            // employer is actually known. For undisclosed clients without
+            // URLs, use title + source email to prevent a retry of this
+            // same email from creating another copy.
             var duplicateInCurrentExtraction =
-                (!string.IsNullOrWhiteSpace(postingUrl) &&
-                 seenPostingUrls.Contains(postingUrl)) ||
-                seenTitleCompanyKeys.Contains(titleCompanyKey);
+                (hasPostingUrl && seenPostingUrls.Contains(postingUrl)) ||
+                (hasCompanyName && seenTitleCompanyKeys.Contains(titleCompanyKey)) ||
+                (!hasCompanyName && !hasPostingUrl &&
+                 seenSameEmailUnknownCompanyTitleKeys.Contains(
+                     sameEmailUnknownCompanyTitleKey));
 
-            // Record this opportunity so subsequent results
-            // can be checked against it, even if it already exists
-            // in the database.
-            if (!string.IsNullOrWhiteSpace(postingUrl))
+            if (hasPostingUrl)
             {
                 seenPostingUrls.Add(postingUrl);
             }
 
-            seenTitleCompanyKeys.Add(titleCompanyKey);
+            if (hasCompanyName)
+            {
+                seenTitleCompanyKeys.Add(titleCompanyKey);
+            }
+            else if (!hasPostingUrl)
+            {
+                seenSameEmailUnknownCompanyTitleKeys.Add(
+                    sameEmailUnknownCompanyTitleKey);
+            }
 
             var duplicateExists = duplicateInCurrentExtraction;
 
-            // Check the database only if this is not already
-            // a duplicate within the current extraction.
-            if (!duplicateExists &&
-                !string.IsNullOrWhiteSpace(postingUrl))
+            // Exact posting URL is the strongest cross-record duplicate key.
+            if (!duplicateExists && hasPostingUrl)
             {
                 duplicateExists = await _dbContext.ExtractedJobOpportunities
                     .AnyAsync(
@@ -156,8 +175,10 @@ public class JobOpportunityExtractionProcessingService
                 }
             }
 
-            // Fall back to matching normalized title and company.
-            if (!duplicateExists)
+            // Fall back to title + company only when the employer is known.
+            // Never use a title-only cross-email match for confidential
+            // recruiter submissions; it can hide a legitimate opportunity.
+            if (!duplicateExists && hasCompanyName)
             {
                 duplicateExists =
                     await _dbContext.ExtractedJobOpportunities.AnyAsync(
@@ -173,6 +194,32 @@ public class JobOpportunityExtractionProcessingService
                             existing =>
                                 existing.JobTitle.ToLower() == jobTitle.ToLower() &&
                                 existing.CompanyName.ToLower() == companyName.ToLower(),
+                            cancellationToken);
+                }
+            }
+
+            // For an undisclosed client with no URL, suppress only a previous
+            // record extracted from this exact Gmail message. This protects
+            // against reprocessing the same email without conflating other
+            // recruiters' opportunities with the same job title.
+            if (!duplicateExists && !hasCompanyName && !hasPostingUrl)
+            {
+                duplicateExists =
+                    await _dbContext.ExtractedJobOpportunities.AnyAsync(
+                        existing =>
+                            existing.SourceEmailId == message.GmailMessageId &&
+                            existing.JobTitle.ToLower() == jobTitle.ToLower() &&
+                            existing.CompanyName == string.Empty,
+                        cancellationToken);
+
+                if (!duplicateExists)
+                {
+                    duplicateExists =
+                        await _dbContext.JobOpportunities.AnyAsync(
+                            existing =>
+                                existing.SourceEmailId == message.GmailMessageId &&
+                                existing.JobTitle.ToLower() == jobTitle.ToLower() &&
+                                existing.CompanyName == string.Empty,
                             cancellationToken);
                 }
             }
