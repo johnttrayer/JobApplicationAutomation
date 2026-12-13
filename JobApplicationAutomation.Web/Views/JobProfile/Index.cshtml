@@ -1,0 +1,48 @@
+﻿@model IEnumerable<JobApplicationAutomation.Data.Entities.JobProfile>
+
+@{
+    ViewData["Title"] = "Professional Profiles";
+}
+
+<h1>Professional Profiles</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">
+        Create New Profile
+    </a>
+</p>
+
+<table class="table table-striped table-hover">
+    <thead>
+        <tr>
+            <th>Profile Name</th>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Location</th>
+            <th>Active</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var profile in Model)
+        {
+            <tr>
+                <td>@profile.ProfileName</td>
+                <td>@profile.FullName</td>
+                <td>@profile.Email</td>
+                <td>@profile.Location</td>
+                <td>
+                    @(profile.IsActive ? "Yes" : "No")
+                </td>
+                <td>
+                    <a asp-action="Details"
+                       asp-route-id="@profile.Id">Details</a> |
+                    <a asp-action="Edit"
+                       asp-route-id="@profile.Id">Edit</a> |
+                    <a asp-action="Delete"
+                       asp-route-id="@profile.Id">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,0 +1,272 @@
+﻿@model JobApplicationAutomation.Web.Models.GmailMessageTriageViewModel
+
+@{
+    ViewData["Title"] = "Message Triage";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Message Triage</h2>
+            <p class="text-muted mb-0">
+                Review incoming Gmail messages and identify employment-related opportunities.
+            </p>
+        </div>
+    </div>
+
+
+    @if (TempData["TriageSuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show"
+             role="alert">
+            @TempData["TriageSuccessMessage"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["TriageErrorMessage"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show"
+             role="alert">
+            @TempData["TriageErrorMessage"]
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>AI Message Triage</strong>
+        </div>
+
+        <div class="card-body">
+            <p>
+                Automatically review pending Gmail messages and
+                determine whether they relate to employment opportunities.
+            </p>
+
+            <form asp-action="TriageMessages" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="row align-items-end g-3">
+                    <div class="col-md-3">
+                        <label for="maxMessages"
+                               class="form-label">
+                            Maximum messages to process
+                        </label>
+
+                        <input type="number"
+                               id="maxMessages"
+                               name="maxMessages"
+                               class="form-control"
+                               value="25"
+                               min="1"
+                               max="100"
+                               required />
+                    </div>
+
+                    <div class="col-md-auto">
+                        <button type="submit"
+                                class="btn btn-primary"
+                            @(Model.PendingCount == 0 ? "disabled" : "")>
+                            <i class="bi bi-robot me-1"></i>
+                            Process Pending Messages
+                        </button>
+                    </div>
+
+                    <div class="col-md">
+                        <span class="text-muted">
+                            @Model.PendingCount pending messages available.
+                            Maximum batch size: 100.
+                        </span>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col">
+            <a asp-action="MessageTriage" asp-route-status="Pending"
+               class="card text-decoration-none h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Pending</h6>
+                    <h3>@Model.PendingCount</h3>
+                </div>
+            </a>
+        </div>
+        <div class="col">
+            <a asp-action="MessageTriage" asp-route-status="Relevant"
+               class="card text-decoration-none h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Relevant</h6>
+                    <h3>@Model.RelevantCount</h3>
+                </div>
+            </a>
+        </div>
+        <div class="col">
+            <a asp-action="MessageTriage" asp-route-status="NeedsReview"
+               class="card text-decoration-none h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Needs Review</h6>
+                    <h3>@Model.NeedsReviewCount</h3>
+                </div>
+            </a>
+        </div>
+        <div class="col">
+            <a asp-action="MessageTriage" asp-route-status="Irrelevant"
+               class="card text-decoration-none h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Irrelevant</h6>
+                    <h3>@Model.IrrelevantCount</h3>
+                </div>
+            </a>
+        </div>
+        <div class="col">
+            <a asp-action="MessageTriage" asp-route-status="Ignored"
+               class="card text-decoration-none h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Ignored</h6>
+                    <h3>@Model.IgnoredCount</h3>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a asp-action="MessageTriage" asp-route-status="Pending"
+           class="btn @(Model.SelectedStatus == "Pending" ? "btn-primary" : "btn-outline-primary")">
+            Pending
+        </a>
+        <a asp-action="MessageTriage" asp-route-status="Relevant"
+           class="btn @(Model.SelectedStatus == "Relevant" ? "btn-primary" : "btn-outline-primary")">
+            Relevant
+        </a>
+        <a asp-action="MessageTriage" asp-route-status="NeedsReview"
+           class="btn @(Model.SelectedStatus == "NeedsReview" ? "btn-primary" : "btn-outline-primary")">
+            Needs Review
+        </a>
+        <a asp-action="MessageTriage" asp-route-status="Irrelevant"
+           class="btn @(Model.SelectedStatus == "Irrelevant" ? "btn-primary" : "btn-outline-primary")">
+            Irrelevant
+        </a>
+        <a asp-action="MessageTriage" asp-route-status="Ignored"
+           class="btn @(Model.SelectedStatus == "Ignored" ? "btn-primary" : "btn-outline-primary")">
+            Ignored
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <strong>@Model.SelectedStatus Messages</strong>
+            <span class="text-muted ms-2">
+                (@Model.Messages.Count displayed)
+            </span>
+        </div>
+
+        <div class="card-body p-0">
+            @if (!Model.Messages.Any())
+            {
+                <div class="p-4 text-center text-muted">
+                    No messages currently have the selected triage status.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Subject</th>
+                                <th>From</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Confidence</th>
+                                <th>Summary</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var message in Model.Messages)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@message.Subject</strong>
+                                    </td>
+                                    <td>@message.From</td>
+                                    <td>
+                                        @(message.MessageDate?.ToLocalTime().ToString("g") ?? "Unknown")
+                                    </td>
+                                    <td>
+                                        @message.TriageStatus
+                                    </td>
+                                    <td>
+                                        @(message.TriageConfidence.HasValue
+                                            ? $"{message.TriageConfidence}%"
+                                            : "—")
+                                    </td>
+                                    <td>
+                                        @message.TriageSummary
+                                    </td>
+                                    <td>
+                                        @if (message.TriageStatus == "Pending")
+                                        {
+                                            <form asp-action="TriageMessage"
+                                                  method="post"
+                                                  class="mb-2">
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="id"
+                                                       value="@message.Id" />
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-success">
+                                                    <i class="bi bi-robot me-1"></i>
+                                                    AI Triage
+                                                </button>
+                                            </form>
+                                        }
+                                        <form asp-action="UpdateTriageStatus"
+                                              method="post"
+                                              class="mb-2">
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="id"
+                                                   value="@message.Id" />
+
+                                            <select name="status"
+                                                    class="form-select form-select-sm mb-2"
+                                                    required>
+                                                <option value="" disabled selected>
+                                                    Change status...
+                                                </option>
+                                                <option value="Relevant">Relevant</option>
+                                                <option value="NeedsReview">Needs Review</option>
+                                                <option value="Irrelevant">Irrelevant</option>
+                                                <option value="Ignored">Ignored</option>
+                                            </select>
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-secondary">
+                                                Update Status
+                                            </button>
+                                        </form>
+
+                                        <a asp-action="MessageDetails"
+                                           asp-route-id="@message.Id"
+                                           class="btn btn-sm btn-outline-primary">
+                                            Details
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

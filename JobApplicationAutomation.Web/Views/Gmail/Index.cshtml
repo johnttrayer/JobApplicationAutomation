@@ -1,0 +1,32 @@
+﻿@{
+    ViewData["Title"] = "Gmail Integration";
+}
+
+<h2>Gmail Integration</h2>
+
+<hr />
+
+<div class="card shadow-sm" style="max-width: 650px;">
+    <div class="card-body">
+
+        <h4>Connect Your Gmail Account</h4>
+
+        <p>
+            Connect your primary Gmail account to enable
+            automated discovery of job opportunities and
+            recruiter communications.
+        </p>
+
+        <p class="text-muted">
+            The application will initially have read-only
+            access to your Gmail messages.
+        </p>
+
+        <a asp-controller="Gmail"
+           asp-action="Connect"
+           class="btn btn-primary">
+            Connect Gmail
+        </a>
+
+    </div>
+</div>

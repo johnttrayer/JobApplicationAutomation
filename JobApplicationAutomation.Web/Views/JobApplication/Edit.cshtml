@@ -1,0 +1,137 @@
+﻿@model JobApplicationAutomation.Data.Entities.JobApplication
+
+@{
+    ViewData["Title"] = "Edit Job Application";
+}
+
+<h2>Edit Job Application</h2>
+<hr />
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
+}
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+
+    <input type="hidden" asp-for="Id" />
+
+    <div class="mb-3">
+        <label class="form-label">Job Opportunity</label>
+        <select asp-for="JobOpportunityId"
+                asp-items="ViewBag.JobOpportunities"
+                class="form-select">
+            <option value="">-- Select a Job Opportunity --</option>
+        </select>
+        <span asp-validation-for="JobOpportunityId"
+              class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="DateApplied" class="form-label">Date Applied</label>
+        <input asp-for="DateApplied" type="date" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ApplicationStatus" class="form-label">
+            Application Status
+        </label>
+        <select asp-for="ApplicationStatus" class="form-select">
+            <option value="Not Applied">Not Applied</option>
+            <option value="Applied">Applied</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Interview Scheduled">Interview Scheduled</option>
+            <option value="Interviewing">Interviewing</option>
+            <option value="Offer Received">Offer Received</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Withdrawn">Withdrawn</option>
+            <option value="Accepted">Accepted</option>
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ApplicationMethod" class="form-label">
+            Application Method
+        </label>
+        <input asp-for="ApplicationMethod" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ApplicationUrl" class="form-label">
+            Application URL
+        </label>
+        <input asp-for="ApplicationUrl" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ResumeVersion" class="form-label">
+            Resume Version
+        </label>
+        <input asp-for="ResumeVersion" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="CoverLetter" class="form-label">Cover Letter</label>
+        <textarea asp-for="CoverLetter" class="form-control" rows="5"></textarea>
+    </div>
+
+    <hr />
+    <h4>Recruiter Information</h4>
+
+    <div class="mb-3">
+        <label asp-for="RecruiterName" class="form-label">
+            Recruiter Name
+        </label>
+        <input asp-for="RecruiterName" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="RecruiterEmail" class="form-label">
+            Recruiter Email
+        </label>
+        <input asp-for="RecruiterEmail" class="form-control" />
+    </div>
+
+    <hr />
+    <h4>Interview and Follow-Up</h4>
+
+    <div class="mb-3">
+        <label asp-for="InterviewDate" class="form-label">
+            Interview Date
+        </label>
+        <input asp-for="InterviewDate" type="date" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="InterviewNotes" class="form-label">
+            Interview Notes
+        </label>
+        <textarea asp-for="InterviewNotes" class="form-control" rows="4"></textarea>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="FollowUpDate" class="form-label">
+            Follow-Up Date
+        </label>
+        <input asp-for="FollowUpDate" type="date" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Notes" class="form-label">Notes</label>
+        <textarea asp-for="Notes" class="form-control" rows="4"></textarea>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Outcome" class="form-label">Outcome</label>
+        <textarea asp-for="Outcome" class="form-control" rows="3"></textarea>
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">
+            Save Changes
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </div>
+
+</form>

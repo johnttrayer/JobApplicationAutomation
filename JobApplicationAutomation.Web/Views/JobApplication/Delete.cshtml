@@ -1,0 +1,46 @@
+﻿@model JobApplicationAutomation.Data.Entities.JobApplication
+
+@{
+    ViewData["Title"] = "Delete Job Application";
+}
+
+<h2>Delete Job Application</h2>
+
+<div class="alert alert-warning mt-3">
+    <strong>Warning:</strong> Are you sure you want to delete this
+    application? This action cannot be undone.
+</div>
+
+<h4>Application Information</h4>
+<hr />
+
+<dl class="row">
+    <dt class="col-sm-3">Job Title</dt>
+    <dd class="col-sm-9">@Model.JobOpportunity?.JobTitle</dd>
+
+    <dt class="col-sm-3">Company</dt>
+    <dd class="col-sm-9">@Model.JobOpportunity?.CompanyName</dd>
+
+    <dt class="col-sm-3">Date Applied</dt>
+    <dd class="col-sm-9">
+        @(Model.DateApplied?.ToString("MM/dd/yyyy") ?? "Not applied")
+    </dd>
+
+    <dt class="col-sm-3">Application Status</dt>
+    <dd class="col-sm-9">@Model.ApplicationStatus</dd>
+
+    <dt class="col-sm-3">Recruiter</dt>
+    <dd class="col-sm-9">@Model.RecruiterName</dd>
+</dl>
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <input type="hidden" asp-for="Id" />
+
+    <button type="submit" class="btn btn-danger">
+        Confirm Delete
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Cancel
+    </a>
+</form>

@@ -1,0 +1,60 @@
+@model JobApplicationAutomation.Services.Models.ResumeDraft
+
+@{
+    ViewData["Title"] = "Review Tailored Resume";
+}
+
+<h2>Review Tailored Resume</h2>
+<p class="text-muted">
+    Generated for <strong>@Model.JobTitle</strong> at <strong>@Model.CompanyName</strong>.
+    Review the content carefully and make any corrections before saving the editable Word document.
+</p>
+
+<div class="alert alert-info">
+    <strong>Suggested length:</strong> @Model.TargetPageCount pages
+    <span class="ms-2">Estimated content: @Model.EstimatedWordCount words. Final pagination depends on Word and any edits you make.</span>
+</div>
+<div class="alert alert-warning">
+    <strong>Final quality check:</strong> @Model.QualityNotes
+    <div class="small mt-1">Please verify the application title, dates, employers, technologies, accomplishments, and all claims before saving.</div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.MatchSummary))
+{
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">Job Match Highlights</div>
+        <div class="card-body">
+            <p class="mb-0">@Model.MatchSummary</p>
+        </div>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<form asp-controller="Resume" asp-action="Save" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="JobApplicationId" />
+    <input type="hidden" asp-for="CandidateName" />
+    <input type="hidden" asp-for="JobTitle" />
+    <input type="hidden" asp-for="CompanyName" />
+    <input type="hidden" asp-for="TargetPageCount" />
+    <input type="hidden" asp-for="MatchSummary" />
+
+    <div class="mb-3">
+        <label asp-for="ResumeText" class="form-label fw-semibold">Resume content</label>
+        <textarea asp-for="ResumeText" class="form-control font-monospace" rows="32" spellcheck="true"></textarea>
+        <span asp-validation-for="ResumeText" class="text-danger"></span>
+        <div class="form-text">
+            Edit the text here before saving. Word formatting will be applied to the saved document,
+            and the document will remain fully editable in Microsoft Word.
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save Resume as Word Document</button>
+        <a asp-controller="JobApplication" asp-action="Details" asp-route-id="@Model.JobApplicationId" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

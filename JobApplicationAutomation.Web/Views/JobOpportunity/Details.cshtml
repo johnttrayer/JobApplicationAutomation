@@ -1,0 +1,131 @@
+﻿@model JobApplicationAutomation.Data.Entities.JobOpportunity
+
+@{
+    ViewData["Title"] = "Job Opportunity Details";
+}
+
+<h1>Job Opportunity Details</h1>
+
+<div class="card shadow-sm">
+
+    <div class="card-header d-flex justify-content-between">
+        <h5 class="mb-0">@Model.JobTitle</h5>
+
+        <span class="badge bg-primary">
+            @Model.Status
+        </span>
+    </div>
+
+    <div class="card-body">
+
+        <h5>Company Information</h5>
+
+        <dl class="row">
+            <dt class="col-sm-3">Company</dt>
+            <dd class="col-sm-9">@Model.CompanyName</dd>
+
+            <dt class="col-sm-3">Location</dt>
+            <dd class="col-sm-9">@Model.Location</dd>
+
+            <dt class="col-sm-3">Work Arrangement</dt>
+            <dd class="col-sm-9">@Model.WorkArrangement</dd>
+
+            <dt class="col-sm-3">Employment Type</dt>
+            <dd class="col-sm-9">@Model.EmploymentType</dd>
+
+            <dt class="col-sm-3">Salary Range</dt>
+            <dd class="col-sm-9">@Model.SalaryRange</dd>
+        </dl>
+
+        <hr />
+
+        <h5>Job Posting</h5>
+
+        <dl class="row">
+            <dt class="col-sm-3">Posting URL</dt>
+            <dd class="col-sm-9">
+                @if (!string.IsNullOrWhiteSpace(Model.PostingUrl))
+                {
+                    <a href="@Model.PostingUrl"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        View Original Posting
+                    </a>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Date Posted</dt>
+            <dd class="col-sm-9">
+                @(Model.DatePosted?.ToString("MM/dd/yyyy") ?? "Not specified")
+            </dd>
+
+            <dt class="col-sm-3">Source</dt>
+            <dd class="col-sm-9">@Model.Source</dd>
+
+            <dt class="col-sm-3">Date Discovered</dt>
+            <dd class="col-sm-9">
+                @Model.DateDiscovered.ToLocalTime().ToString("g")
+            </dd>
+        </dl>
+
+        <hr />
+
+        <h5>Job Description</h5>
+
+        <div class="border rounded p-3"
+             style="white-space: pre-line; min-height: 150px;">
+            @Model.JobDescription
+        </div>
+
+        <hr />
+
+        <h5>AI Evaluation</h5>
+
+        @if (Model.MatchScore.HasValue)
+        {
+            <p>
+                <strong>Match Score:</strong>
+                @Model.MatchScore%
+            </p>
+
+            <div class="progress mb-3"
+                 role="progressbar"
+                 aria-valuenow="@Model.MatchScore"
+                 aria-valuemin="0"
+                 aria-valuemax="100">
+
+                <div class="progress-bar"
+                     style="width: @Model.MatchScore%">
+                    @Model.MatchScore%
+                </div>
+            </div>
+
+            <p style="white-space: pre-line">
+                @Model.AiEvaluation
+            </p>
+        }
+        else
+        {
+            <p class="text-muted">
+                This opportunity has not yet been evaluated by AI.
+            </p>
+        }
+
+    </div>
+
+    <div class="card-footer">
+
+        <a asp-action="Edit"
+           asp-route-id="@Model.Id"
+           class="btn btn-primary">
+            Edit Opportunity
+        </a>
+
+        <a asp-action="Index"
+           class="btn btn-secondary">
+            Back to Opportunities
+        </a>
+
+    </div>
+
+</div>

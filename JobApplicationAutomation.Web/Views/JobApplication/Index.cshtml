@@ -1,0 +1,66 @@
+﻿@model IEnumerable<JobApplicationAutomation.Data.Entities.JobApplication>
+
+@{
+    ViewData["Title"] = "Job Applications";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Job Applications</h2>
+    <a asp-action="Create" class="btn btn-primary">
+        Create New Application
+    </a>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        No job applications have been created yet.
+    </div>
+}
+else
+{
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th>Job Title</th>
+                <th>Company</th>
+                <th>Date Applied</th>
+                <th>Status</th>
+                <th>Interview Date</th>
+                <th>Follow-Up Date</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var application in Model)
+            {
+                <tr>
+                    <td>@application.JobOpportunity?.JobTitle</td>
+                    <td>@application.JobOpportunity?.CompanyName</td>
+                    <td>
+                        @(application.DateApplied?.ToString("MM/dd/yyyy") ?? "Not applied")
+                    </td>
+                    <td>@application.ApplicationStatus</td>
+                    <td>
+                        @(application.InterviewDate?.ToString("MM/dd/yyyy") ?? "—")
+                    </td>
+                    <td>
+                        @(application.FollowUpDate?.ToString("MM/dd/yyyy") ?? "—")
+                    </td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@application.Id">Details</a> |
+                        <a asp-action="Edit" asp-route-id="@application.Id">Edit</a> |
+                        <a asp-action="Delete" asp-route-id="@application.Id">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

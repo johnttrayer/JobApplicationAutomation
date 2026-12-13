@@ -1,0 +1,427 @@
+﻿@using System.Text.Json
+@using JobApplicationAutomation.Services.Models
+
+@model IEnumerable<JobApplicationAutomation.Data.Entities.ExtractedJobOpportunity>
+
+@{
+    ViewData["Title"] = "Extracted Job Opportunities";
+}
+
+<div class="container-fluid mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2>Extracted Job Opportunities</h2>
+            <p class="text-muted">
+                Review AI-extracted opportunities before adding them
+                to your approved Job Opportunities.
+            </p>
+        </div>
+
+        <a asp-controller="ExtractedJobOpportunities"
+           asp-action="DecisionDashboard"
+           class="btn btn-outline-success">
+            <i class="bi bi-kanban"></i> Decision Dashboard
+        </a>
+
+        <a asp-controller="JobOpportunity"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Approved Opportunities
+        </a>
+
+        <a asp-controller="ExtractedJobOpportunities"
+           asp-action="OpenIndeed"
+           class="btn btn-outline-primary">
+            <i class="bi bi-browser-chrome"></i>
+            Open Indeed Browser
+        </a>
+
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Extracted</h6>
+                    <h3>@ViewBag.TotalCount</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="text-muted">Pending Review</h6>
+                    <h3>
+                        @ViewBag.PendingReviewCount
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="text-muted">Approved</h6>
+                    <h3>
+                        @ViewBag.ApprovedCount
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="text-muted">Rejected</h6>
+                    <h3>
+                        @ViewBag.RejectedCount
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form asp-controller="ExtractedJobOpportunities"
+          asp-action="Index"
+          method="get"
+          class="card card-body mb-3">
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-3 col-md-6">
+                <label for="search" class="form-label">Search</label>
+                <input type="text"
+                       id="search"
+                       name="search"
+                       value="@ViewBag.Search"
+                       class="form-control"
+                       placeholder="Job title, company, or location" />
+            </div>
+
+            <div class="col-lg-2 col-md-6">
+                <label for="workArrangement" class="form-label">Work Locale</label>
+                <select id="workArrangement" name="workArrangement" class="form-select">
+                    <option value="">All Work Locales</option>
+                    @foreach (var locale in (IEnumerable<string>)ViewBag.WorkArrangements)
+                    {
+                        <option value="@locale" selected="@(ViewBag.WorkArrangement == locale)">@locale</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-2 col-md-6">
+                <label for="applicationDecision" class="form-label">Decision</label>
+                <select id="applicationDecision"
+                        name="applicationDecision"
+                        class="form-select">
+                    <option value="">All Decisions</option>
+                    @foreach (var decision in new[] { "Apply", "Conditional Match", "Contact Recruiter", "Deprioritize", "Pass" })
+                    {
+                        <option value="@decision" selected="@(ViewBag.ApplicationDecision == decision)">
+                            @decision
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-2 col-md-6">
+                <label for="extractionStatus" class="form-label">Review Status</label>
+                <select id="extractionStatus"
+                        name="extractionStatus"
+                        class="form-select">
+                    <option value="">All Review Statuses</option>
+                    @foreach (var status in new[] { "PendingReview", "Approved", "Rejected" })
+                    {
+                        <option value="@status" selected="@(ViewBag.ExtractionStatus == status)">
+                            @(status == "PendingReview" ? "Pending Review" : status)
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-2 col-md-6">
+                <label for="researchStatus" class="form-label">Research Status</label>
+                <select id="researchStatus"
+                        name="researchStatus"
+                        class="form-select">
+                    <option value="">All Research Statuses</option>
+                    @foreach (var status in new[] { "PendingResearch", "Completed" })
+                    {
+                        <option value="@status" selected="@(ViewBag.ResearchStatus == status)">
+                            @(status == "PendingResearch" ? "Pending Research" : status)
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-lg-2 col-md-6">
+                <label for="evaluationStatus" class="form-label">Evaluation</label>
+                <select id="evaluationStatus"
+                        name="evaluationStatus"
+                        class="form-select">
+                    <option value="">All</option>
+                    <option value="Evaluated" selected="@(ViewBag.EvaluationStatus == "Evaluated")">Evaluated</option>
+                    <option value="NotEvaluated" selected="@(ViewBag.EvaluationStatus == "NotEvaluated")">Not Evaluated</option>
+                </select>
+            </div>
+
+            <div class="col-lg-1 col-md-6">
+                <label for="sortOrder" class="form-label">Order</label>
+                <select id="sortOrder" name="sortOrder" class="form-select">
+                    <option value="desc" selected="@(ViewBag.SortOrder == "desc")">Desc</option>
+                    <option value="asc" selected="@(ViewBag.SortOrder == "asc")">Asc</option>
+                </select>
+            </div>
+
+            <div class="col-lg-3 col-md-6">
+                <label for="sortBy" class="form-label">Sort By</label>
+                <select id="sortBy" name="sortBy" class="form-select">
+                    <option value="date" selected="@(ViewBag.SortBy == "date")">Date Extracted</option>
+                    <option value="professional" selected="@(ViewBag.SortBy == "professional")">Professional Match Score</option>
+                    <option value="feasibility" selected="@(ViewBag.SortBy == "feasibility")">Employment Feasibility Score</option>
+                    <option value="company" selected="@(ViewBag.SortBy == "company")">Company</option>
+                    <option value="title" selected="@(ViewBag.SortBy == "title")">Job Title</option>
+                </select>
+            </div>
+
+            <div class="col-lg-3 col-md-6 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Apply Filters</button>
+                <a asp-controller="ExtractedJobOpportunities"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </div>
+
+        <div class="mt-3 text-muted small">
+            Showing @Model.Count() of @ViewBag.FilteredCount matching opportunities.
+            Page @ViewBag.Page of @Math.Max((int)ViewBag.TotalPages, 1).
+        </div>
+    </form>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            No extracted job opportunities match the selected filters.
+        </div>
+    }
+    else
+    {
+        <style>
+            .extracted-opportunities-table {
+                width: 100%;
+                min-width: 1160px;
+                table-layout: fixed;
+                font-size: .78rem;
+            }
+            .extracted-opportunities-table th,
+            .extracted-opportunities-table td {
+                padding: .45rem .35rem;
+                vertical-align: middle;
+            }
+            .extracted-opportunities-table th { white-space: normal; line-height: 1.15; }
+            .extracted-opportunities-table td { overflow: hidden; text-overflow: ellipsis; }
+            .extracted-opportunities-table .text-cell { white-space: nowrap; }
+            .extracted-opportunities-table .status-cell,
+            .extracted-opportunities-table .date-cell,
+            .extracted-opportunities-table .actions-cell { white-space: nowrap; }
+        </style>
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle extracted-opportunities-table">
+                <colgroup>
+                    <col style="width:14%" /><col style="width:10%" /><col style="width:9%" />
+                    <col style="width:8%" /><col style="width:7%" /><col style="width:5%" />
+                    <col style="width:7%" /><col style="width:9%" /><col style="width:5%" />
+                    <col style="width:6%" /><col style="width:6%" /><col style="width:7%" />
+                    <col style="width:7%" />
+                </colgroup>
+                <thead class="table-dark">
+                    <tr>
+                        <th>Job Title</th>
+                        <th>Company</th>
+                        <th>Location</th>
+                        <th>Work Locale</th>
+                        <th>Employment</th>
+                        <th>Confidence</th>
+                        <th>Evaluation</th>
+                        <th>Decision</th>
+                        <th>Match</th>
+                        <th>Feasibility</th>
+                        <th>Status</th>
+                        <th>Extracted</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var job in Model)
+                    {
+                        JobOpportunityEvaluationResult? jobEvaluation = null;
+
+                        if (!string.IsNullOrWhiteSpace(job.AiEvaluation))
+                        {
+                            try
+                            {
+                                jobEvaluation =
+                                    JsonSerializer.Deserialize<JobOpportunityEvaluationResult>(
+                                        job.AiEvaluation,
+                                        new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                            }
+                            catch (JsonException)
+                            {
+                                // Keep the opportunity visible if older evaluation JSON cannot be read.
+                            }
+                        }
+
+                        <tr>
+                            <td class="text-cell" title="@job.JobTitle">
+                                <strong>@job.JobTitle</strong>
+                            </td>
+
+                            <td class="text-cell" title="@job.CompanyName">@job.CompanyName</td>
+
+                            <td class="text-cell" title="@job.Location">@job.Location</td>
+
+                            <td class="text-cell" title="@job.WorkArrangement">@job.WorkArrangement</td>
+
+                            <td class="text-cell" title="@job.EmploymentType">@job.EmploymentType</td>
+
+                            <td>
+                                @(job.ExtractionConfidence?.ToString() ?? "N/A")%
+                            </td>
+
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(job.AiEvaluation))
+                                {
+                                    <span class="badge bg-success">Evaluated</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Not Evaluated</span>
+                                }
+                            </td>
+
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(job.ApplicationDecision))
+                                {
+                                    <span class="badge bg-primary">
+                                        @job.ApplicationDecision
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Not evaluated</span>
+                                }
+                            </td>
+
+                            <td>
+                                @(jobEvaluation == null
+                                    ? "—"
+                                    : $"{jobEvaluation.ProfessionalMatchScore}%")
+                            </td>
+
+                            <td>
+                                @(jobEvaluation == null
+                                    ? "—"
+                                    : $"{jobEvaluation.EmploymentFeasibilityScore}%")
+                            </td>
+
+                            <td class="status-cell">
+                                @if (job.ExtractionStatus == "PendingReview")
+                                {
+                                    <span class="badge bg-warning text-dark" title="Pending Review">Pending</span>
+                                }
+                                else if (job.ExtractionStatus == "Approved")
+                                {
+                                    <span class="badge bg-success" title="Approved">Approved</span>
+                                }
+                                else if (job.ExtractionStatus == "Rejected")
+                                {
+                                    <span class="badge bg-danger" title="Rejected">Rejected</span>
+                                }
+                                else
+                                {
+                                    @job.ExtractionStatus
+                                }
+                            </td>
+
+                            <td class="date-cell">
+                                @job.DateExtracted.ToLocalTime().ToString("MM/dd/yy")
+                            </td>
+
+                            <td class="actions-cell">
+                                <a asp-controller="ExtractedJobOpportunities"
+                                   asp-action="Details"
+                                   asp-route-id="@job.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        @if ((int)ViewBag.TotalPages > 1)
+        {
+            <nav aria-label="Extracted opportunity pages" class="mt-3">
+                <ul class="pagination pagination-sm flex-wrap">
+                    <li class="page-item @((int)ViewBag.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@((int)ViewBag.Page - 1)"
+                           asp-route-search="@ViewBag.Search" asp-route-workArrangement="@ViewBag.WorkArrangement"
+                           asp-route-applicationDecision="@ViewBag.ApplicationDecision" asp-route-extractionStatus="@ViewBag.ExtractionStatus"
+                           asp-route-researchStatus="@ViewBag.ResearchStatus" asp-route-evaluationStatus="@ViewBag.EvaluationStatus"
+                           asp-route-sortBy="@ViewBag.SortBy" asp-route-sortOrder="@ViewBag.SortOrder">Previous</a>
+                    </li>
+                    @for (int pageNumber = 1; pageNumber <= (int)ViewBag.TotalPages; pageNumber++)
+                    {
+                        <li class="page-item @(pageNumber == (int)ViewBag.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-page="@pageNumber"
+                               asp-route-search="@ViewBag.Search" asp-route-workArrangement="@ViewBag.WorkArrangement"
+                               asp-route-applicationDecision="@ViewBag.ApplicationDecision" asp-route-extractionStatus="@ViewBag.ExtractionStatus"
+                               asp-route-researchStatus="@ViewBag.ResearchStatus" asp-route-evaluationStatus="@ViewBag.EvaluationStatus"
+                               asp-route-sortBy="@ViewBag.SortBy" asp-route-sortOrder="@ViewBag.SortOrder">@pageNumber</a>
+                        </li>
+                    }
+                    <li class="page-item @((int)ViewBag.Page >= (int)ViewBag.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@((int)ViewBag.Page + 1)"
+                           asp-route-search="@ViewBag.Search" asp-route-workArrangement="@ViewBag.WorkArrangement"
+                           asp-route-applicationDecision="@ViewBag.ApplicationDecision" asp-route-extractionStatus="@ViewBag.ExtractionStatus"
+                           asp-route-researchStatus="@ViewBag.ResearchStatus" asp-route-evaluationStatus="@ViewBag.EvaluationStatus"
+                           asp-route-sortBy="@ViewBag.SortBy" asp-route-sortOrder="@ViewBag.SortOrder">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+
+    <div class="mt-3">
+        <a asp-controller="Gmail"
+           asp-action="ExtractJobOpportunities"
+           class="btn btn-outline-primary">
+            Extract More Opportunities
+        </a>
+
+        <a asp-controller="Home"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Dashboard
+        </a>
+    </div>
+
+</div>

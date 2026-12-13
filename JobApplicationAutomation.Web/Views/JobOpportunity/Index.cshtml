@@ -1,0 +1,67 @@
+﻿@model IEnumerable<JobApplicationAutomation.Data.Entities.JobOpportunity>
+
+@{
+    ViewData["Title"] = "Job Opportunities";
+}
+
+<h1>Job Opportunities</h1>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["ErrorMessage"]
+    </div>
+}
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">
+        Add Job Opportunity
+    </a>
+</p>
+
+<table class="table table-striped table-hover">
+    <thead>
+        <tr>
+            <th>Position</th>
+            <th>Company</th>
+            <th>Location</th>
+            <th>Work Arrangement</th>
+            <th>Match Score</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var job in Model)
+        {
+            <tr>
+                <td>@job.JobTitle</td>
+                <td>@job.CompanyName</td>
+                <td>@job.Location</td>
+                <td>@job.WorkArrangement</td>
+                <td>
+                    @(job.MatchScore.HasValue
+                        ? $"{job.MatchScore}%"
+                        : "Not evaluated")
+                </td>
+                <td>@job.Status</td>
+                <td>
+                    <a asp-action="Details"
+                       asp-route-id="@job.Id">Details</a> |
+                    <a asp-action="Edit"
+                       asp-route-id="@job.Id">Edit</a> |
+                    <a asp-action="Delete"
+                       asp-route-id="@job.Id">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

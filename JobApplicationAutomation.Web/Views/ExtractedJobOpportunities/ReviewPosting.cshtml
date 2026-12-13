@@ -1,0 +1,193 @@
+@model JobApplicationAutomation.Web.Models.ManualJobPostingReviewViewModel
+@{
+    ViewData["Title"] = "Review Pasted Job Posting";
+    var review = Model.Review;
+    var current = Model.Opportunity;
+    var posting = Model.Extraction;
+    bool matched = review.MatchStatus == "Matched";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2>Review Pasted Job Posting</h2>
+            <p class="text-muted mb-0">Review the extracted information before applying any changes.</p>
+        </div>
+        <a asp-action="Details" asp-route-id="@current.Id" class="btn btn-outline-secondary">Return to Opportunity</a>
+    </div>
+
+    @if (review.Decision != "Pending")
+    {
+        <div class="alert alert-info">
+            This review has already been decided: <strong>@review.Decision</strong>
+            (@review.DecidedUtc?.ToLocalTime().ToString("g")).
+        </div>
+    }
+    else if (matched)
+    {
+        <div class="alert alert-success">
+            <strong>Employer and job title match.</strong>
+            The recommended action is to supplement the existing opportunity with the information found in this posting.
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning">
+            <strong>Employer or job title does not match.</strong>
+            Do not apply these details to the current opportunity unless you intend to replace its posting information.
+            The replacement action requires your explicit confirmation.
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header"><strong>Existing Opportunity</strong></div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Employer</dt><dd class="col-sm-8">@current.CompanyName</dd>
+                        <dt class="col-sm-4">Job Title</dt><dd class="col-sm-8">@current.JobTitle</dd>
+                        <dt class="col-sm-4">Location</dt><dd class="col-sm-8">@current.Location</dd>
+                        <dt class="col-sm-4">Work Arrangement</dt><dd class="col-sm-8">@current.WorkArrangement</dd>
+                        <dt class="col-sm-4">Employment Type</dt><dd class="col-sm-8">@current.EmploymentType</dd>
+                        <dt class="col-sm-4">Salary</dt><dd class="col-sm-8">@current.SalaryRange</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header"><strong>Pasted Posting Extraction</strong></div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Employer</dt><dd class="col-sm-8">@posting.CompanyName</dd>
+                        <dt class="col-sm-4">Job Title</dt><dd class="col-sm-8">@posting.JobTitle</dd>
+                        <dt class="col-sm-4">Location</dt><dd class="col-sm-8">@posting.Location</dd>
+                        <dt class="col-sm-4">Work Arrangement</dt><dd class="col-sm-8">@posting.WorkArrangement</dd>
+                        <dt class="col-sm-4">Employment Type</dt><dd class="col-sm-8">@posting.EmploymentType</dd>
+                        <dt class="col-sm-4">Salary</dt><dd class="col-sm-8">@posting.SalaryRange</dd>
+                        <dt class="col-sm-4">Confidence</dt><dd class="col-sm-8">@posting.ExtractionConfidence%</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header"><strong>Posting Detail Comparison</strong></div>
+        <div class="table-responsive">
+            <table class="table table-striped mb-0">
+                <thead><tr><th>Field</th><th>Existing Opportunity</th><th>Pasted Posting</th></tr></thead>
+                <tbody>
+                    <tr><th>Location</th><td>@current.Location</td><td>@posting.Location</td></tr>
+                    <tr><th>Work Arrangement</th><td>@current.WorkArrangement</td><td>@posting.WorkArrangement</td></tr>
+                    <tr><th>Employment Type</th><td>@current.EmploymentType</td><td>@posting.EmploymentType</td></tr>
+                    <tr><th>Salary</th><td>@current.SalaryRange</td><td>@posting.SalaryRange</td></tr>
+                    <tr><th>Job Description</th><td><div style="white-space:pre-wrap;max-height:220px;overflow:auto">@current.JobDescription</div></td><td><div style="white-space:pre-wrap;max-height:220px;overflow:auto">@posting.FullJobDescription</div></td></tr>
+                    <tr><th>Posting URL</th><td>@current.PostingUrl</td><td>@posting.PostingUrl</td></tr>
+                    <tr><th>Application URL</th><td>@current.ApplyUrl</td><td>@posting.ApplyUrl</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(posting.Responsibilities))
+    {
+        <div class="card mb-3"><div class="card-header"><strong>Responsibilities</strong></div><div class="card-body" style="white-space:pre-wrap">@posting.Responsibilities</div></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(posting.RequiredQualifications))
+    {
+        <div class="card mb-3"><div class="card-header"><strong>Required Qualifications</strong></div><div class="card-body" style="white-space:pre-wrap">@posting.RequiredQualifications</div></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(posting.PreferredQualifications))
+    {
+        <div class="card mb-3"><div class="card-header"><strong>Preferred Qualifications</strong></div><div class="card-body" style="white-space:pre-wrap">@posting.PreferredQualifications</div></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(posting.RequiredSkills))
+    {
+        <div class="card mb-3"><div class="card-header"><strong>Required Skills</strong></div><div class="card-body" style="white-space:pre-wrap">@posting.RequiredSkills</div></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(posting.EducationAndCertifications))
+    {
+        <div class="card mb-3"><div class="card-header"><strong>Education and Certifications</strong></div><div class="card-body" style="white-space:pre-wrap">@posting.EducationAndCertifications</div></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(posting.Benefits))
+    {
+        <div class="card mb-3"><div class="card-header"><strong>Benefits</strong></div><div class="card-body" style="white-space:pre-wrap">@posting.Benefits</div></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(posting.ResidencyRequirements))
+    {
+        <div class="card mb-3"><div class="card-header"><strong>Residency / Geographic Requirements</strong></div><div class="card-body" style="white-space:pre-wrap">@posting.ResidencyRequirements</div></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(posting.WorkAuthorizationRequirements))
+    {
+        <div class="card mb-3"><div class="card-header"><strong>Work Authorization Requirements</strong></div><div class="card-body" style="white-space:pre-wrap">@posting.WorkAuthorizationRequirements</div></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(posting.OtherEmploymentConditions))
+    {
+        <div class="card mb-3"><div class="card-header"><strong>Other Employment Conditions</strong></div><div class="card-body" style="white-space:pre-wrap">@posting.OtherEmploymentConditions</div></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(posting.AdditionalDetails))
+    {
+        <div class="card mb-3"><div class="card-header"><strong>Additional Details</strong></div><div class="card-body" style="white-space:pre-wrap">@posting.AdditionalDetails</div></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(posting.ExtractionNotes))
+    {
+        <div class="alert alert-secondary"><strong>Extraction notes:</strong> @posting.ExtractionNotes</div>
+    }
+
+    <div class="accordion mb-4" id="sourceAudit">
+        <div class="accordion-item">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#rawSource">Original pasted source (retained in review history)</button></h2>
+            <div id="rawSource" class="accordion-collapse collapse" data-bs-parent="#sourceAudit">
+                <div class="accordion-body">
+                    @if (!string.IsNullOrWhiteSpace(review.SourceUrl))
+                    {
+                        <p>Source URL: <a href="@review.SourceUrl" target="_blank" rel="noopener noreferrer">@review.SourceUrl</a></p>
+                    }
+                    <pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:500px;overflow:auto">@review.RawPostingContent</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (review.Decision == "Pending")
+    {
+        <div class="card border-primary mb-4">
+            <div class="card-header"><strong>Confirm Posting Decision</strong></div>
+            <div class="card-body">
+                @if (matched)
+                {
+                    <p>Confirm to supplement the existing opportunity. Only non-empty extracted values will be applied; existing fields will not be cleared when the posting does not provide a value.</p>
+                }
+                else
+                {
+                    <p>Confirm to replace the existing opportunity's employer/title and available posting details with the pasted posting. Missing extracted values will not erase existing fields.</p>
+                }
+                <form asp-action="ApplyPostingReview" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="reviewId" value="@review.Id" />
+                    @if (matched)
+                    {
+                        <button type="submit" name="decision" value="Supplement" class="btn btn-success"
+                                onclick="return confirm('Supplement this opportunity with the pasted posting details?');">
+                            Confirm Supplement
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="submit" name="decision" value="Replace" class="btn btn-danger"
+                                onclick="return confirm('The employer or title differs. Replace the existing opportunity details with this pasted posting?');">
+                            Confirm Replacement
+                        </button>
+                    }
+                    <button type="submit" name="decision" value="Cancel" class="btn btn-outline-secondary"
+                            formnovalidate onclick="return confirm('Cancel this review? The existing opportunity will remain unchanged.');">
+                        Cancel — Keep Existing Opportunity
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+    <p class="text-muted small">Review #@review.Id · Created @review.CreatedUtc.ToLocalTime().ToString("g") · Decision: @review.Decision</p>
+</div>

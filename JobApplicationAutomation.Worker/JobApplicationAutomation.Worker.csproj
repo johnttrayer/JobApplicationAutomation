@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>dotnet-JobApplicationAutomation.Worker-a14e91ca-f366-4c05-9c86-9cf68cbf772c</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\JobApplicationAutomation.Data\JobApplicationAutomation.Data.csproj" />
+    <ProjectReference Include="..\JobApplicationAutomation.Services\JobApplicationAutomation.Services.csproj" />
+    <ProjectReference Include="..\JobApplicationAutomation.Gmail\JobApplicationAutomation.Gmail.csproj" />
+  </ItemGroup>
+</Project>

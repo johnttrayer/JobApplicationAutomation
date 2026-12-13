@@ -1,0 +1,657 @@
+@model JobApplicationAutomation.Web.Models.GmailMessageListViewModel
+
+<style>
+    /*
+       Keep the Gmail message grid readable without forcing desktop users
+       to scroll horizontally. Narrow screens retain the responsive scroll.
+    */
+    .gmail-messages-table {
+        width: 100%;
+        table-layout: fixed;
+        font-size: 0.78rem;
+        margin-bottom: 0;
+    }
+
+    .gmail-messages-table th,
+    .gmail-messages-table td {
+        padding: 0.35rem 0.4rem;
+        vertical-align: middle;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .gmail-messages-table th {
+        font-size: 0.75rem;
+        line-height: 1.2;
+    }
+
+    .gmail-messages-table th:first-child,
+    .gmail-messages-table td:first-child {
+        text-align: center;
+        padding-left: 0.2rem;
+        padding-right: 0.2rem;
+    }
+
+    .gmail-messages-table .gmail-snippet-cell {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        line-height: 1.25;
+    }
+
+    .gmail-messages-table .badge {
+        display: inline-block;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: 0.68rem;
+        line-height: 1.2;
+        padding: 0.3em 0.42em;
+    }
+
+    .gmail-messages-table .gmail-extraction-summary {
+        font-size: 0.7rem;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    @@media (min-width: 1200px) {
+        .gmail-messages-table-wrap {
+            overflow-x: hidden;
+        }
+    }
+
+    @@media (max-width: 1199.98px) {
+        .gmail-messages-table {
+            min-width: 1120px;
+        }
+    }
+</style>
+
+@{
+    ViewData["Title"] = "Retrieved Gmail Messages";
+
+    var selectedFilter = ViewBag.SelectedFilter as string ?? "Active";
+    var selectedClassification = ViewBag.SelectedClassification as string ?? "All";
+    var messageStatuses = ViewBag.MessageStatuses as IDictionary<int, string>
+        ?? new Dictionary<int, string>();
+
+    var filterOptions = new[]
+    {
+        new { Value = "Active", Text = "Active (hide irrelevant and ignored)" },
+        new { Value = "All", Text = "All messages" },
+        new { Value = "Pending", Text = "Pending" },
+        new { Value = "Relevant", Text = "Relevant" },
+        new { Value = "NeedsReview", Text = "Needs Review" },
+        new { Value = "Irrelevant", Text = "Irrelevant" },
+        new { Value = "Ignored", Text = "Ignored" }
+    };
+
+    var classificationOptions = new[]
+    {
+        new { Value = "All", Text = "All classifications" },
+        new { Value = "Unclassified", Text = "Unclassified / Not processed" },
+        new { Value = "Job Posting", Text = "Job Posting" },
+        new { Value = "Recruiter Outreach", Text = "Recruiter Outreach" },
+        new { Value = "Application Confirmation", Text = "Application Confirmation" },
+        new { Value = "Interview Invitation", Text = "Interview Invitation" },
+        new { Value = "Application Update", Text = "Application Update" },
+        new { Value = "Rejection", Text = "Rejection" },
+        new { Value = "Other", Text = "Other" }
+    };
+}
+
+<h2>Retrieved Gmail Messages</h2>
+
+<p class="text-muted">
+    Browse email messages retrieved from your selected Gmail labels.
+    Messages marked Irrelevant or Ignored remain stored locally and are hidden
+    from the default Active view. Gmail messages are never changed by these actions.
+    Classification identifies the email type; Triage Status records your screening decision.
+</p>
+
+@if (TempData["MessageSuccess"] != null)
+{
+    <div class="alert alert-success">@TempData["MessageSuccess"]</div>
+}
+@if (TempData["MessageError"] != null)
+{
+    <div class="alert alert-warning">@TempData["MessageError"]</div>
+}
+
+<hr />
+
+<div class="row g-2 mb-3">
+    <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+            <div class="text-muted small">All Stored</div>
+            <strong>@ViewBag.TotalStoredMessages</strong>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+            <div class="text-muted small">Pending</div>
+            <strong>@ViewBag.PendingCount</strong>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+            <div class="text-muted small">Relevant</div>
+            <strong>@ViewBag.RelevantCount</strong>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+            <div class="text-muted small">Needs Review</div>
+            <strong>@ViewBag.NeedsReviewCount</strong>
+        </div>
+    </div>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+            <div class="text-muted small">Irrelevant</div>
+            <strong>@ViewBag.IrrelevantCount</strong>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="border rounded p-2 h-100">
+            <div class="text-muted small">Ignored</div>
+            <strong>@ViewBag.IgnoredCount</strong>
+        </div>
+    </div>
+</div>
+
+<div class="card border-primary mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Process Relevant Messages</h5>
+        <p class="card-text text-muted">
+            Classify unprocessed messages already marked Relevant, then extract
+            opportunities from Relevant messages classified as Job Posting or
+            Recruiter Outreach. Messages in Pending, Needs Review, Irrelevant,
+            or Ignored status are not processed. This does not modify Gmail.
+        </p>
+        <form asp-controller="Gmail"
+              asp-action="ProcessRelevantMessages"
+              method="post"
+              id="processRelevantMessagesForm"
+              class="d-flex flex-wrap align-items-end gap-3">
+            @Html.AntiForgeryToken()
+            <div>
+                <label for="processingMode" class="form-label">Messages to process</label>
+                <select id="processingMode" name="processingMode" class="form-select">
+                    <option value="All" selected>All Eligible Messages</option>
+                    <option value="Selected">Selected Messages Only</option>
+                </select>
+            </div>
+            <div>
+                <label for="maxMessages" class="form-label">Maximum messages per phase</label>
+                <select id="maxMessages" name="maxMessages" class="form-select">
+                    <option value="5">5</option>
+                    <option value="10" selected>10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-play-circle me-1"></i>
+                Process Relevant Messages
+            </button>
+        </form>
+        <small class="form-text text-muted d-block mt-2">
+            All Eligible Messages uses the existing batch selection rules. Selected
+            Messages Only uses the checked rows on this page. The maximum applies
+            separately to classification and extraction. Only messages already marked
+            Relevant can be processed. Completed extraction outcomes are skipped; failed
+            extraction attempts can be retried.
+        </small>
+    </div>
+</div>
+
+<form asp-controller="Gmail" asp-action="Messages" method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-md-5">
+        <label for="filter" class="form-label">Display messages</label>
+        <select id="filter" name="filter" class="form-select">
+            @foreach (var option in filterOptions)
+            {
+                if (option.Value == selectedFilter)
+                {
+                    <option value="@option.Value" selected>@option.Text</option>
+                }
+                else
+                {
+                    <option value="@option.Value">@option.Text</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label for="classification" class="form-label">AI Classification</label>
+        <select id="classification" name="classification" class="form-select">
+            @foreach (var option in classificationOptions)
+            {
+                if (option.Value == selectedClassification)
+                {
+                    <option value="@option.Value" selected>@option.Text</option>
+                }
+                else
+                {
+                    <option value="@option.Value">@option.Text</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label for="pageSize" class="form-label">Page size</label>
+        <select id="pageSize" name="pageSize" class="form-select">
+            @foreach (var size in new[] { 10, 25, 50, 100 })
+            {
+                if (size == Model.PageSize)
+                {
+                    <option value="@size" selected>@size</option>
+                }
+                else
+                {
+                    <option value="@size">@size</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-auto">
+        <button type="submit" class="btn btn-primary">Apply Filter</button>
+        <a asp-action="Messages" class="btn btn-outline-secondary">Reset</a>
+    </div>
+</form>
+
+<div class="mb-2">
+    <strong>Messages shown:</strong> @Model.TotalMessages
+    <span class="ms-3">
+        <strong>Current Page:</strong> @Model.CurrentPage of @Model.TotalPages
+    </span>
+    <span class="ms-3">
+        <strong>Selected filter:</strong> @selectedFilter
+    </span>
+</div>
+
+@if (Model.Messages.Count == 0)
+{
+    <div class="alert alert-info">
+        No messages match this filter. Choose another filter or synchronize messages.
+    </div>
+}
+else
+{
+    <form asp-controller="Gmail" asp-action="BulkUpdateTriageStatus" method="post" id="bulkMessageForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="page" value="@Model.CurrentPage" />
+        <input type="hidden" name="pageSize" value="@Model.PageSize" />
+        <input type="hidden" name="filter" value="@selectedFilter" />
+        <input type="hidden" name="classification" value="@selectedClassification" />
+
+        <div class="d-flex flex-wrap gap-2 align-items-end mb-3">
+            <div>
+                <label for="bulkStatus" class="form-label">Action for selected messages</label>
+                <select id="bulkStatus" name="status" class="form-select" required>
+                    <option value="">Choose an action...</option>
+                    <option value="Ignored">Ignore Selected</option>
+                    <option value="Irrelevant">Mark Irrelevant</option>
+                    <option value="Relevant">Mark Relevant</option>
+                    <option value="NeedsReview">Mark Needs Review</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                Apply to Selected
+            </button>
+            <button type="button" class="btn btn-outline-secondary"
+                    id="clearSelectionButton">
+                Clear Selection
+            </button>
+            <span class="text-muted small align-self-center" id="selectionCount">
+                0 selected
+            </span>
+        </div>
+
+        <div class="table-responsive gmail-messages-table-wrap">
+            <table class="table table-striped table-hover align-middle gmail-messages-table">
+                <colgroup>
+                    <col style="width: 3%" />
+                    <col style="width: 10%" />
+                    <col style="width: 12%" />
+                    <col style="width: 16%" />
+                    <col style="width: 9%" />
+                    <col style="width: 12%" />
+                    <col style="width: 9%" />
+                    <col style="width: 7%" />
+                    <col style="width: 22%" />
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>
+                            <input type="checkbox" class="form-check-input"
+                                   id="selectAllMessages"
+                                   aria-label="Select all messages on this page" />
+                        </th>
+                        <th>Date</th>
+                        <th>Sender</th>
+                        <th>Subject</th>
+                        <th>Snippet</th>
+                        <th>Classification</th>
+                        <th>Triage Status</th>
+                        <th>AI Processed</th>
+                        <th>Opportunity Extraction</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var message in Model.Messages)
+                    {
+                        var triageStatus = messageStatuses.TryGetValue(message.Id, out var currentStatus)
+                            ? currentStatus
+                            : "Pending";
+
+                        var badgeClass = triageStatus switch
+                        {
+                            "Relevant" => "bg-success",
+                            "NeedsReview" => "bg-warning text-dark",
+                            "Irrelevant" => "bg-secondary",
+                            "Ignored" => "bg-dark",
+                            _ => "bg-info text-dark"
+                        };
+
+                        <tr>
+                            <td>
+                                <input type="checkbox"
+                                       class="form-check-input message-select"
+                                       name="selectedIds"
+                                       value="@message.Id"
+                                       aria-label="Select message @message.Id" />
+                            </td>
+                            <td>
+                                @(message.MessageDate?.ToLocalTime()
+                                    .ToString("MM/dd/yyyy hh:mm tt"))
+                            </td>
+                            <td>@message.From</td>
+                            <td>
+                                <a asp-controller="Gmail"
+                                   asp-action="MessageDetails"
+                                   asp-route-id="@message.Id">
+                                    @(string.IsNullOrWhiteSpace(message.Subject)
+                                        ? "(No Subject)"
+                                        : message.Subject)
+                                </a>
+                            </td>
+                            <td class="gmail-snippet-cell" title="@message.Snippet">@message.Snippet</td>
+                            <td>
+                                @if (message.IsProcessed &&
+                                     !string.IsNullOrWhiteSpace(message.MessageCategory))
+                                {
+                                    <span class="badge bg-primary">@message.MessageCategory</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-dark">Unclassified</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge @badgeClass">@triageStatus</span>
+                            </td>
+                            <td>
+                                @if (message.IsProcessed)
+                                {
+                                    <span class="badge bg-success">Yes</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-dark">No</span>
+                                }
+                            </td>
+                            <td>
+                                @{
+                                    var extractionBadgeClass =
+                                        message.OpportunityExtractionStatus switch
+                                        {
+                                            "OpportunitiesFound" => "bg-success",
+                                            "NoOpportunity" => "bg-secondary",
+                                            "Failed" => "bg-danger",
+                                            _ => "bg-light text-dark"
+                                        };
+                                    var extractionLabel =
+                                        message.OpportunityExtractionStatus switch
+                                        {
+                                            "OpportunitiesFound" => "Opportunities found",
+                                            "NoOpportunity" => "No specific opportunity",
+                                            "Failed" => "Failed",
+                                            _ => "Not processed"
+                                        };
+                                }
+                                <span class="badge @extractionBadgeClass">@extractionLabel</span>
+                                @if (!string.IsNullOrWhiteSpace(message.OpportunityExtractionSummary))
+                                {
+                                    <div class="small text-muted mt-1 gmail-extraction-summary">
+                                        @message.OpportunityExtractionSummary
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </form>
+
+    <nav aria-label="Message pagination">
+        <ul class="pagination">
+            <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+                <a class="page-link"
+                   asp-action="Messages"
+                   asp-route-page="@(Model.CurrentPage - 1)"
+                   asp-route-pageSize="@Model.PageSize"
+                   asp-route-filter="@selectedFilter"
+                   asp-route-classification="@selectedClassification">
+                    Previous
+                </a>
+            </li>
+
+            @for (int pageNumber = 1; pageNumber <= Model.TotalPages; pageNumber++)
+            {
+                <li class="page-item @(pageNumber == Model.CurrentPage ? "active" : "")">
+                    <a class="page-link"
+                       asp-action="Messages"
+                       asp-route-page="@pageNumber"
+                       asp-route-pageSize="@Model.PageSize"
+                       asp-route-filter="@selectedFilter"
+                   asp-route-classification="@selectedClassification">
+                        @pageNumber
+                    </a>
+                </li>
+            }
+
+            <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+                <a class="page-link"
+                   asp-action="Messages"
+                   asp-route-page="@(Model.CurrentPage + 1)"
+                   asp-route-pageSize="@Model.PageSize"
+                   asp-route-filter="@selectedFilter"
+                   asp-route-classification="@selectedClassification">
+                    Next
+                </a>
+            </li>
+        </ul>
+    </nav>
+}
+
+<div class="mt-3">
+    <a asp-controller="Gmail"
+       asp-action="SyncMessages"
+       class="btn btn-primary">
+        Synchronize Messages
+    </a>
+
+    <a asp-controller="Gmail"
+       asp-action="Labels"
+       class="btn btn-secondary">
+        Manage Gmail Labels
+    </a>
+
+    <a asp-controller="Gmail"
+       asp-action="MessageTriage"
+       class="btn btn-outline-primary">
+        Message Triage
+    </a>
+
+    <a asp-controller="Home"
+       asp-action="Index"
+       class="btn btn-outline-secondary">
+        Dashboard
+    </a>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const selectAllElement = document.getElementById("selectAllMessages");
+            const selectAll = selectAllElement instanceof HTMLInputElement
+                ? selectAllElement
+                : null;
+
+            const clearButton = document.getElementById("clearSelectionButton");
+            const selectionCount = document.getElementById("selectionCount");
+
+            const processingFormElement = document.getElementById("processRelevantMessagesForm");
+            const processingForm = processingFormElement instanceof HTMLFormElement
+                ? processingFormElement
+                : null;
+
+            const processingModeElement = document.getElementById("processingMode");
+            const processingMode = processingModeElement instanceof HTMLSelectElement
+                ? processingModeElement
+                : null;
+
+            const bulkFormElement = document.getElementById("bulkMessageForm");
+            const bulkForm = bulkFormElement instanceof HTMLFormElement
+                ? bulkFormElement
+                : null;
+
+            const bulkStatusElement = document.getElementById("bulkStatus");
+            const bulkStatus = bulkStatusElement instanceof HTMLSelectElement
+                ? bulkStatusElement
+                : null;
+
+            function getMessageCheckboxes() {
+                // The "input" selector returns HTMLInputElement instances.
+                return Array.from(document.querySelectorAll("input"))
+                    .filter(box => box.classList.contains("message-select"));
+            }
+
+            function updateSelectionCount() {
+                const boxes = getMessageCheckboxes();
+                const selected = boxes.filter(box => box.checked).length;
+
+                if (selectionCount) {
+                    selectionCount.textContent = `${selected} selected`;
+                }
+
+                if (selectAll) {
+                    selectAll.checked = boxes.length > 0 && selected === boxes.length;
+                    selectAll.indeterminate = selected > 0 && selected < boxes.length;
+                }
+            }
+
+            if (selectAll) {
+                selectAll.addEventListener("change", function () {
+                    getMessageCheckboxes().forEach(box => {
+                        box.checked = selectAll.checked;
+                    });
+                    updateSelectionCount();
+                });
+            }
+
+            getMessageCheckboxes().forEach(box => {
+                box.addEventListener("change", updateSelectionCount);
+            });
+
+            if (clearButton) {
+                clearButton.addEventListener("click", function () {
+                    getMessageCheckboxes().forEach(box => {
+                        box.checked = false;
+                    });
+                    updateSelectionCount();
+                });
+            }
+
+            if (processingForm) {
+                processingForm.addEventListener("submit", function (event) {
+                    const selectedBoxes = getMessageCheckboxes()
+                        .filter(box => box.checked);
+                    const mode = processingMode ? processingMode.value : "All";
+
+                    // Remove hidden IDs from any earlier submit attempt.
+                    processingForm.querySelectorAll("input[name='selectedIds']")
+                        .forEach(input => input.remove());
+
+                    if (mode === "Selected") {
+                        if (selectedBoxes.length === 0) {
+                            event.preventDefault();
+                            alert("Select at least one message in the list first.");
+                            return;
+                        }
+
+                        selectedBoxes.forEach(box => {
+                            const hidden = document.createElement("input");
+                            hidden.type = "hidden";
+                            hidden.name = "selectedIds";
+                            hidden.value = box.value;
+                            processingForm.appendChild(hidden);
+                        });
+                    }
+
+                    const description = mode === "Selected"
+                        ? `the ${selectedBoxes.length} selected message(s)`
+                        : "all eligible messages";
+
+                    if (!confirm(`Process ${description}? The maximum applies separately to classification and extraction. This uses AI processing; original Gmail messages will not be changed.`)) {
+                        event.preventDefault();
+                    }
+                });
+            }
+
+            // Keep bulk triage confirmation inside the form event handler rather
+            // than relying on an inline global function.
+            if (bulkForm) {
+                bulkForm.addEventListener("submit", function (event) {
+                    const selected = getMessageCheckboxes()
+                        .filter(box => box.checked).length;
+                    const action = bulkStatus ? bulkStatus.value : "";
+
+                    if (selected === 0) {
+                        event.preventDefault();
+                        alert("Select at least one message.");
+                        return;
+                    }
+
+                    if (!action) {
+                        event.preventDefault();
+                        alert("Choose an action for the selected messages.");
+                        return;
+                    }
+
+                    let actionLabel = "update";
+                    if (action === "Ignored") actionLabel = "ignore";
+                    else if (action === "Irrelevant") actionLabel = "mark irrelevant";
+                    else if (action === "Relevant") actionLabel = "mark relevant";
+                    else if (action === "NeedsReview") actionLabel = "mark as needing review";
+
+                    if (!confirm(`Are you sure you want to ${actionLabel} ${selected} message(s)?`)) {
+                        event.preventDefault();
+                    }
+                });
+            }
+
+            updateSelectionCount();
+        })();
+    </script>
+}

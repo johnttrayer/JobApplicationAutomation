@@ -1,0 +1,83 @@
+﻿@model IEnumerable<JobApplicationAutomation.Data.Entities.ProfessionalExperience>
+
+@{
+    ViewData["Title"] = "Professional Experience";
+}
+
+<h1>Professional Experience</h1>
+
+<p class="text-muted">
+    Manage employment history for:
+    <strong>@ViewBag.ProfileName</strong>
+</p>
+
+<hr />
+
+<a asp-action="Create"
+   asp-route-jobProfileId="@ViewBag.JobProfileId"
+   class="btn btn-primary mb-3">
+    Add Experience
+</a>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        No professional experience records have been added yet.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Employer</th>
+                    <th>Job Title</th>
+                    <th>Dates</th>
+                    <th>Current</th>
+                    <th>Display Order</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.Employer</td>
+                        <td>@item.JobTitle</td>
+                        <td>
+                            @(item.StartDate?.ToString("MMM yyyy") ?? "N/A")
+                            -
+                            @(item.IsCurrentPosition
+                                ? "Present"
+                                : item.EndDate?.ToString("MMM yyyy") ?? "N/A")
+                        </td>
+                        <td>
+                            @(item.IsCurrentPosition ? "Yes" : "No")
+                        </td>
+                        <td>@item.DisplayOrder</td>
+                        <td class="text-nowrap">
+                            <a asp-action="Edit"
+                               asp-route-id="@item.Id"
+                               class="btn btn-sm btn-outline-primary">
+                                Edit
+                            </a>
+
+                            <a asp-action="Delete"
+                               asp-route-id="@item.Id"
+                               class="btn btn-sm btn-outline-danger">
+                                Delete
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<a asp-controller="JobProfile"
+   asp-action="Index"
+   class="btn btn-secondary">
+    Back to Profiles
+</a>

@@ -1,0 +1,360 @@
+﻿@model JobApplicationAutomation.Web.Models.GmailMessageDetailsViewModel
+
+@{
+    ViewData["Title"] = "Gmail Message Details";
+}
+
+<h2>Gmail Message Details</h2>
+
+<hr />
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["SuccessMessage"]
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["ErrorMessage"]
+    </div>
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between">
+        <strong>
+            @(string.IsNullOrWhiteSpace(Model.Subject)
+                ? "(No Subject)"
+                : Model.Subject)
+        </strong>
+
+        @if (Model.IsProcessed)
+        {
+            <span class="badge bg-success">Processed</span>
+        }
+        else
+        {
+            <span class="badge bg-secondary">New</span>
+        }
+    </div>
+
+    <div class="card-body">
+
+        <dl class="row">
+            <dt class="col-sm-2">From</dt>
+            <dd class="col-sm-10">@Model.From</dd>
+
+            <dt class="col-sm-2">To</dt>
+            <dd class="col-sm-10">@Model.To</dd>
+
+            <dt class="col-sm-2">Received</dt>
+            <dd class="col-sm-10">
+                @(Model.MessageDate?.ToLocalTime()
+                    .ToString("MMMM dd, yyyy hh:mm tt"))
+            </dd>
+
+            <dt class="col-sm-2">Gmail Message ID</dt>
+            <dd class="col-sm-10">
+                <code>@Model.GmailMessageId</code>
+            </dd>
+
+            <dt class="col-sm-2">Thread ID</dt>
+            <dd class="col-sm-10">
+                <code>@Model.ThreadId</code>
+            </dd>
+
+            <dt class="col-sm-2">Gmail Labels</dt>
+            <dd class="col-sm-10">
+                @foreach (var labelId in Model.LabelIds)
+                {
+                    <span class="badge bg-secondary me-1">
+                        @labelId
+                    </span>
+                }
+            </dd>
+
+            <dt class="col-sm-2">Retrieved</dt>
+            <dd class="col-sm-10">
+                @Model.DateRetrieved.ToLocalTime()
+                .ToString("MMMM dd, yyyy hh:mm tt")
+            </dd>
+
+            @if (Model.IsProcessed)
+            {
+                <dt class="col-sm-2">AI Category</dt>
+                <dd class="col-sm-10">@Model.MessageCategory</dd>
+
+                <dt class="col-sm-2">AI Confidence</dt>
+                <dd class="col-sm-10">
+                    @(Model.ClassificationConfidence?.ToString() ?? "N/A")%
+                </dd>
+
+                <dt class="col-sm-2">Relevant</dt>
+                <dd class="col-sm-10">
+                    @(Model.IsRelevant == true ? "Yes" :
+                      Model.IsRelevant == false ? "No" : "Unknown")
+                </dd>
+
+                <dt class="col-sm-2">Classification Summary</dt>
+                <dd class="col-sm-10">@Model.ClassificationSummary</dd>
+            }
+        </dl>
+
+        <hr />
+
+        <h5>Message Preview</h5>
+        <p class="text-muted">@Model.Snippet</p>
+
+        <hr />
+
+        <h5>Full Message Content</h5>
+
+        <div class="border rounded p-3 bg-light"
+             style="white-space: pre-wrap; overflow-wrap: anywhere; min-height: 200px;">
+            @Model.Body
+        </div>
+
+        <hr />
+
+
+        <hr />
+
+        <h5>AI Message Triage</h5>
+
+        @if (TempData["TriageSuccessMessage"] != null)
+        {
+            <div class="alert alert-success">
+                @TempData["TriageSuccessMessage"]
+            </div>
+        }
+
+        @if (TempData["TriageErrorMessage"] != null)
+        {
+            <div class="alert alert-warning">
+                @TempData["TriageErrorMessage"]
+            </div>
+        }
+
+        <dl class="row">
+            <dt class="col-sm-2">Triage Status</dt>
+            <dd class="col-sm-10">
+                @if (Model.TriageStatus == "Relevant")
+                {
+                    <span class="badge bg-success">Relevant</span>
+                }
+                else if (Model.TriageStatus == "Irrelevant")
+                {
+                    <span class="badge bg-secondary">Irrelevant</span>
+                }
+                else if (Model.TriageStatus == "NeedsReview")
+                {
+                    <span class="badge bg-warning text-dark">
+                        Needs Review
+                    </span>
+                }
+                else if (Model.TriageStatus == "Ignored")
+                {
+                    <span class="badge bg-dark">Ignored</span>
+                }
+                else
+                {
+                    <span class="badge bg-info text-dark">Pending</span>
+                }
+            </dd>
+
+            <dt class="col-sm-2">Triage Confidence</dt>
+            <dd class="col-sm-10">
+                @(Model.TriageConfidence?.ToString() ?? "N/A")%
+            </dd>
+
+            <dt class="col-sm-2">Triage Summary</dt>
+            <dd class="col-sm-10">
+                @(string.IsNullOrWhiteSpace(Model.TriageSummary)
+                    ? "No triage summary available."
+                    : Model.TriageSummary)
+            </dd>
+
+            <dt class="col-sm-2">Date Triaged</dt>
+            <dd class="col-sm-10">
+                @(Model.DateTriaged?.ToLocalTime()
+                    .ToString("MMMM dd, yyyy hh:mm tt") ?? "Not yet triaged")
+            </dd>
+        </dl>
+
+        @if (Model.TriageStatus == "Pending")
+        {
+            <form asp-controller="Gmail"
+                  asp-action="TriageMessage"
+                  method="post"
+                  class="mb-3">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="id" value="@Model.Id" />
+                
+                <input type="hidden"
+                       name="returnUrl"
+                       value="@Url.Action("MessageDetails", "Gmail", new { id = Model.Id })" />
+
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-robot me-1"></i>
+                    Triage This Message with AI
+                </button>
+            </form>
+        }
+
+        <form asp-controller="Gmail"
+              asp-action="UpdateTriageStatus"
+              method="post"
+              class="mt-3">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" name="id" value="@Model.Id" />
+
+            <input type="hidden"
+                   name="returnUrl"
+                   value="@Url.Action("MessageDetails", "Gmail", new { id = Model.Id })" />
+
+            <div class="row align-items-end g-2">
+                <div class="col-md-4">
+                    <label for="triageStatus" class="form-label">
+                        Manually Change Triage Status
+                    </label>
+
+                    <select id="triageStatus"
+                            name="status"
+                            class="form-select"
+                            required>
+                        <option value="" disabled selected>
+                            Select a status...
+                        </option>
+                        <option value="Relevant">Relevant</option>
+                        <option value="NeedsReview">Needs Review</option>
+                        <option value="Irrelevant">Irrelevant</option>
+                        <option value="Ignored">Ignored</option>
+                    </select>
+                </div>
+
+                <div class="col-md-auto">
+                    <button type="submit"
+                            class="btn btn-outline-primary">
+                        Update Triage Status
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <small class="text-muted d-block mt-2">
+            Manual status changes do not overwrite the AI confidence
+            or summary. Gmail messages are not modified.
+        </small>
+
+        <hr />
+
+        <h5>AI Classification</h5>
+
+        @if (!Model.IsProcessed)
+        {
+            <p class="text-muted">
+                This email has not yet been classified.
+                You can classify this individual message without processing
+                other emails.
+            </p>
+
+            <form asp-controller="Gmail"
+                  asp-action="ClassifyMessage"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="id" value="@Model.Id" />
+
+                <button type="submit" class="btn btn-primary">
+                    Classify This Message with AI
+                </button>
+            </form>
+        }
+        else
+        {
+        <p class="text-success">
+            This email has already been classified.
+        </p>
+
+        <div class="mt-3 mb-3">
+            <form asp-controller="Gmail"
+                    asp-action="ReclassifyMessage"
+                    method="post"
+                    onsubmit="return confirm('Reclassify this message using the current AI instructions?');">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="id" value="@Model.Id" />
+
+                <button type="submit" class="btn btn-warning">
+                    <i class="bi bi-arrow-repeat"></i>
+                    Reclassify This Message with AI
+                </button>
+            </form>
+
+            <small class="text-muted d-block mt-2">
+                Re-run AI classification using the latest classification rules.
+                Existing classification results will be replaced.
+            </small>
+        </div>
+
+        @if (Model.MessageCategory == "Job Posting" ||
+                Model.MessageCategory == "Recruiter Outreach")
+        {
+            <div class="alert alert-success mt-3">
+                <strong>Potential Job Opportunity Identified</strong>
+                <p class="mb-2">
+                    AI classification indicates that this message
+                    may contain one or more job opportunities.
+                </p>
+
+                <form asp-controller="Gmail"
+                        asp-action="ExtractJobOpportunities"
+                        method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                            name="selectedMessageId"
+                            value="@Model.Id" />
+
+                    <button type="submit"
+                            class="btn btn-success">
+                        <i class="bi bi-search"></i>
+                        Extract Job Opportunities
+                    </button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted mt-2">
+                This message was not classified as a job posting
+                or recruiter outreach. Job extraction is not available.
+            </p>
+        }
+    }
+
+    </div>
+</div>
+
+<div class="mt-3">
+    <a asp-controller="Gmail"
+       asp-action="Messages"
+       class="btn btn-secondary">
+        Back to Retrieved Messages
+    </a>
+
+    <a asp-controller="Home"
+       asp-action="Index"
+       class="btn btn-outline-secondary">
+        Dashboard
+    </a>
+</div>

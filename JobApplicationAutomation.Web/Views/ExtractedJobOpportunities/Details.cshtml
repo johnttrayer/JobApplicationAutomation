@@ -1,0 +1,856 @@
+@using System.Text.Json
+@using JobApplicationAutomation.Services.Models
+
+@model JobApplicationAutomation.Data.Entities.ExtractedJobOpportunity
+
+@{
+    ViewData["Title"] = "Extracted Opportunity Details";
+
+    JobOpportunityEvaluationResult? evaluation = null;
+    var manualPostingExtraction = ViewBag.ManualPostingExtraction as ManualJobPostingExtractionResult;
+    bool manualPostingAnalysisCompleted =
+        ViewBag.ManualPostingAnalysisCompleted is bool completed && completed;
+
+    if (!string.IsNullOrWhiteSpace(Model.AiEvaluation))
+    {
+        try
+        {
+            evaluation =
+                JsonSerializer.Deserialize<JobOpportunityEvaluationResult>(
+                    Model.AiEvaluation,
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        }
+        catch (JsonException)
+        {
+            // Preserve visibility of older or unstructured evaluation data.
+        }
+    }
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+@if (TempData["Warning"] != null)
+{
+    <div class="alert alert-warning">
+        @TempData["Warning"]
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2>@Model.JobTitle</h2>
+            <h5 class="text-muted">@Model.CompanyName</h5>
+        </div>
+
+        <span class="badge bg-warning text-dark fs-6">
+            @Model.ExtractionStatus
+        </span>
+    </div>
+
+    <hr />
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>Job Information</strong>
+        </div>
+
+        <div class="card-body">
+            <dl class="row">
+
+                <dt class="col-sm-3">Job Title</dt>
+                <dd class="col-sm-9">@Model.JobTitle</dd>
+
+                <dt class="col-sm-3">Company</dt>
+                <dd class="col-sm-9">@Model.CompanyName</dd>
+
+                <dt class="col-sm-3">Location</dt>
+                <dd class="col-sm-9">@Model.Location</dd>
+
+                <dt class="col-sm-3">Work Arrangement</dt>
+                <dd class="col-sm-9">@Model.WorkArrangement</dd>
+
+                <dt class="col-sm-3">Employment Type</dt>
+                <dd class="col-sm-9">@Model.EmploymentType</dd>
+
+                <dt class="col-sm-3">Salary Range</dt>
+                <dd class="col-sm-9">@Model.SalaryRange</dd>
+
+                <dt class="col-sm-3">Posting URL</dt>
+                <dd class="col-sm-9">
+                    @if (!string.IsNullOrWhiteSpace(Model.PostingUrl))
+                    {
+                        <a href="@Model.PostingUrl"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            View Original Job Posting
+                        </a>
+                        <form asp-controller="ExtractedJobOpportunities"
+                              asp-action="Research"
+                              asp-route-id="@Model.Id"
+                              method="post"
+                              class="d-inline">
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-search"></i>
+                                Research Job Posting
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span>Not provided</span>
+                    }
+                </dd>
+
+                <dt class="col-sm-3">Source</dt>
+                <dd class="col-sm-9">@Model.Source</dd>
+
+                <dt class="col-sm-3">Extraction Confidence</dt>
+                <dd class="col-sm-9">
+                    @(Model.ExtractionConfidence?.ToString() ?? "N/A")%
+                </dd>
+
+                <dt class="col-sm-3">Date Extracted</dt>
+                <dd class="col-sm-9">
+                    @Model.DateExtracted.ToLocalTime()
+                    .ToString("MMMM dd, yyyy hh:mm tt")
+                </dd>
+
+                <dt class="col-sm-3">Source Email ID</dt>
+                <dd class="col-sm-9">
+                    <code>@Model.SourceEmailId</code>
+                </dd>
+            </dl>
+        </div>
+    </div>
+
+    <!-- Generic Job Posting Intake -->
+    <div class="card mb-4" id="genericJobPostingIntake">
+        <div class="card-header">
+            <strong><i class="bi bi-clipboard-plus"></i> Generic Job Posting Intake</strong>
+        </div>
+        <div class="card-body">
+            <p class="text-muted">
+                Paste a job posting copied from any job board, employer website, email, or document.
+                Plain text and raw HTML are accepted. The AI will extract the full description and
+                other details that are actually present in the supplied content.
+            </p>
+
+            <form asp-controller="ExtractedJobOpportunities"
+                  asp-action="AnalyzePosting"
+                  asp-route-id="@Model.Id"
+                  method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label for="sourcePostingUrl" class="form-label">Source Posting URL (optional)</label>
+                    <input type="url"
+                           id="sourcePostingUrl"
+                           name="sourceUrl"
+                           class="form-control"
+                           maxlength="2048"
+                           value="@(ViewBag.ManualPostingSourceUrl ?? string.Empty)"
+                           placeholder="https://www.example.com/careers/job-posting" />
+                    <div class="form-text">Enter the page where you viewed the posting, if available.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="rawJobPostingContent" class="form-label">Raw Job Posting Text or HTML</label>
+                    <textarea id="rawJobPostingContent"
+                              name="rawPostingContent"
+                              class="form-control"
+                              rows="12"
+                              maxlength="100000"
+                              placeholder="Paste the complete job posting here. Plain text and HTML are both accepted."
+                              spellcheck="false">@(ViewBag.ManualPostingRawContent ?? string.Empty)</textarea>
+                    <div class="form-text">
+                        Maximum 100,000 characters. Include the complete description, responsibilities,
+                        qualifications, salary, work arrangement, and employment conditions when available.
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-robot"></i> Analyze and Match Posting
+                </button>
+                <span class="text-muted small ms-2">
+                    Analysis only: this step will not change the existing opportunity.
+                </span>
+            </form>
+        </div>
+        @if (ViewBag.PendingManualReviewId != null)
+        {
+            <div class="alert alert-warning mt-3 mb-0 d-flex justify-content-between align-items-center">
+                <span>A pasted job posting review is awaiting your decision.</span>
+                <a asp-controller="ExtractedJobOpportunities"
+                   asp-action="ReviewPosting"
+                   asp-route-reviewId="@ViewBag.PendingManualReviewId"
+                   class="btn btn-warning btn-sm">Continue Pending Review</a>
+            </div>
+        }
+
+        <div class="mt-2 text-end">
+            <a asp-controller="ExtractedJobOpportunities"
+               asp-action="PostingReviewHistory"
+               asp-route-id="@Model.Id"
+               class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-clock-history"></i> Pasted Posting Review History
+            </a>
+        </div>
+    </div>
+
+    @if (manualPostingExtraction != null)
+    {
+        <div class="card border-primary mb-4" id="manualPostingAnalysisResults">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <strong><i class="bi bi-clipboard-check"></i> AI Job Posting Extraction Results</strong>
+                <span class="badge bg-light text-dark">Confidence: @manualPostingExtraction.ExtractionConfidence%</span>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    Review these extracted values. Nothing has been saved to the opportunity yet.
+                    Review the comparison and confirm whether these details should be applied.
+                </div>
+
+                <dl class="row">
+                    <dt class="col-sm-3">Extracted Job Title</dt>
+                    <dd class="col-sm-9">@(manualPostingExtraction.JobTitle is { Length: > 0 } ? manualPostingExtraction.JobTitle : "Not provided")</dd>
+                    <dt class="col-sm-3">Extracted Employer</dt>
+                    <dd class="col-sm-9">@(manualPostingExtraction.CompanyName is { Length: > 0 } ? manualPostingExtraction.CompanyName : "Not provided")</dd>
+                    <dt class="col-sm-3">Location</dt>
+                    <dd class="col-sm-9">@(manualPostingExtraction.Location is { Length: > 0 } ? manualPostingExtraction.Location : "Not provided")</dd>
+                    <dt class="col-sm-3">Work Arrangement</dt>
+                    <dd class="col-sm-9">@(manualPostingExtraction.WorkArrangement is { Length: > 0 } ? manualPostingExtraction.WorkArrangement : "Not stated")</dd>
+                    <dt class="col-sm-3">Employment Type</dt>
+                    <dd class="col-sm-9">@(manualPostingExtraction.EmploymentType is { Length: > 0 } ? manualPostingExtraction.EmploymentType : "Not stated")</dd>
+                    <dt class="col-sm-3">Salary / Compensation</dt>
+                    <dd class="col-sm-9">@(manualPostingExtraction.SalaryRange is { Length: > 0 } ? manualPostingExtraction.SalaryRange : "Not stated")</dd>
+                    <dt class="col-sm-3">Posting URL</dt>
+                    <dd class="col-sm-9">@(manualPostingExtraction.PostingUrl is { Length: > 0 } ? manualPostingExtraction.PostingUrl : "Not identified")</dd>
+                    <dt class="col-sm-3">Application URL</dt>
+                    <dd class="col-sm-9">@(manualPostingExtraction.ApplyUrl is { Length: > 0 } ? manualPostingExtraction.ApplyUrl : "Not identified")</dd>
+                </dl>
+
+                @if (!string.IsNullOrWhiteSpace(manualPostingExtraction.FullJobDescription))
+                {
+                    <h5>Full Job Description</h5>
+                    <div class="border rounded p-3 mb-3" style="white-space: pre-wrap; overflow-wrap: anywhere;">@manualPostingExtraction.FullJobDescription</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(manualPostingExtraction.Responsibilities))
+                {
+                    <h5>Responsibilities</h5><div class="border rounded p-3 mb-3" style="white-space: pre-wrap;">@manualPostingExtraction.Responsibilities</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(manualPostingExtraction.RequiredQualifications))
+                {
+                    <h5>Required Qualifications</h5><div class="border rounded p-3 mb-3" style="white-space: pre-wrap;">@manualPostingExtraction.RequiredQualifications</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(manualPostingExtraction.PreferredQualifications))
+                {
+                    <h5>Preferred Qualifications</h5><div class="border rounded p-3 mb-3" style="white-space: pre-wrap;">@manualPostingExtraction.PreferredQualifications</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(manualPostingExtraction.RequiredSkills))
+                {
+                    <h5>Required Skills</h5><div class="border rounded p-3 mb-3" style="white-space: pre-wrap;">@manualPostingExtraction.RequiredSkills</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(manualPostingExtraction.EducationAndCertifications))
+                {
+                    <h5>Education and Certifications</h5><div class="border rounded p-3 mb-3" style="white-space: pre-wrap;">@manualPostingExtraction.EducationAndCertifications</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(manualPostingExtraction.Benefits))
+                {
+                    <h5>Benefits</h5><div class="border rounded p-3 mb-3" style="white-space: pre-wrap;">@manualPostingExtraction.Benefits</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(manualPostingExtraction.ResidencyRequirements))
+                {
+                    <h5>Residency and Geographic Requirements</h5><div class="border rounded p-3 mb-3" style="white-space: pre-wrap;">@manualPostingExtraction.ResidencyRequirements</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(manualPostingExtraction.WorkAuthorizationRequirements))
+                {
+                    <h5>Work Authorization Requirements</h5><div class="border rounded p-3 mb-3" style="white-space: pre-wrap;">@manualPostingExtraction.WorkAuthorizationRequirements</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(manualPostingExtraction.OtherEmploymentConditions))
+                {
+                    <h5>Other Employment Conditions</h5><div class="border rounded p-3 mb-3" style="white-space: pre-wrap;">@manualPostingExtraction.OtherEmploymentConditions</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(manualPostingExtraction.AdditionalDetails))
+                {
+                    <h5>Additional Details</h5><div class="border rounded p-3 mb-3" style="white-space: pre-wrap;">@manualPostingExtraction.AdditionalDetails</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(manualPostingExtraction.ExtractionNotes))
+                {
+                    <div class="alert alert-secondary"><strong>Extraction Notes:</strong> @manualPostingExtraction.ExtractionNotes</div>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="card mt-4">
+        <div class="card-header">
+            <h4>Job Posting Research</h4>
+        </div>
+
+        <div class="card-body">
+
+            <dl class="row">
+                <dt class="col-sm-3">Research Status</dt>
+                <dd class="col-sm-9">
+                    @Model.ResearchStatus
+                </dd>
+
+                <dt class="col-sm-3">Final Posting URL</dt>
+                <dd class="col-sm-9">
+                    @if (!string.IsNullOrWhiteSpace(Model.FinalPostingUrl))
+                    {
+                        <a href="@Model.FinalPostingUrl"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            Redirected Job Posting
+                        </a>
+                    }
+                    else
+                    {
+                        <span>Not available</span>
+                    }
+                </dd>
+
+                <dt class="col-sm-3">Employer Apply URL</dt>
+                <dd class="col-sm-9">
+                    @if (!string.IsNullOrWhiteSpace(Model.ApplyUrl))
+                    {
+                        <a href="@Model.ApplyUrl"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="btn btn-success btn-sm">
+                            Open Employer Application
+                        </a>
+                    }
+                    else
+                    {
+                        <span>Not identified</span>
+                    }
+                </dd>
+
+                <dt class="col-sm-3">Location</dt>
+                <dd class="col-sm-9">@Model.Location</dd>
+
+                <dt class="col-sm-3">Work Arrangement</dt>
+                <dd class="col-sm-9">@Model.WorkArrangement</dd>
+
+                <dt class="col-sm-3">Employment Type</dt>
+                <dd class="col-sm-9">@Model.EmploymentType</dd>
+
+                <dt class="col-sm-3">Salary Range</dt>
+                <dd class="col-sm-9">@Model.SalaryRange</dd>
+
+                <dt class="col-sm-3">Date Researched</dt>
+                <dd class="col-sm-9">
+                    @(Model.DateResearched?.ToLocalTime().ToString("g")
+                        ?? "Not researched")
+                </dd>
+
+                <dt class="col-sm-3">Research Notes</dt>
+                <dd class="col-sm-9">@Model.ResearchNotes</dd>
+            </dl>
+
+            <hr />
+
+            <h5>Full Employer Job Description</h5>
+
+            @if (!string.IsNullOrWhiteSpace(Model.FullJobDescription))
+            {
+                <div class="border rounded p-3"
+                     style="white-space: pre-wrap;">
+                    @Model.FullJobDescription
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-secondary">
+                    Full job description has not yet been retrieved.
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>Job Description</strong>
+        </div>
+
+        <div class="card-body"
+             style="white-space: pre-wrap; overflow-wrap: anywhere;">
+            @Model.JobDescription
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>AI Job Opportunity Evaluation</strong>
+        </div>
+
+        <div class="card-body">
+
+            <form asp-controller="ExtractedJobOpportunities"
+                  asp-action="Evaluate"
+                  asp-route-id="@Model.Id"
+                  method="post"
+                  class="mb-4">
+
+                @Html.AntiForgeryToken()
+
+                <button type="submit"
+                        class="btn btn-primary"
+                    @(Model.ResearchStatus != "Completed" ? "disabled" : "")>
+
+                    <i class="bi bi-robot"></i>
+                    @(evaluation == null ? "Evaluate Opportunity" : "Re-evaluate Opportunity")
+                </button>
+
+                @if (Model.ResearchStatus != "Completed")
+                {
+                    <span class="text-muted ms-2">
+                        Complete job posting research before evaluation.
+                    </span>
+                }
+            </form>
+
+            @if (evaluation != null)
+            {
+                <div class="card border-primary mb-4">
+                    <div class="card-header">
+                        <strong>AI Evaluation Recommendation</strong>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <h6 class="text-muted">AI Recommended Application Decision</h6>
+                            <span class="badge bg-primary fs-6">
+                                @evaluation.ApplicationDecision
+                            </span>
+                        </div>
+
+                        <h6>AI Decision Rationale</h6>
+                        <p style="white-space: pre-wrap;">@evaluation.DecisionRationale</p>
+
+                        <h6>AI Recommended Next Action</h6>
+                        <p class="mb-0" style="white-space: pre-wrap;">
+                            @evaluation.RecommendedNextAction
+                        </p>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+
+                    <div class="col-md-6">
+                        <div class="card border-primary h-100">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted">
+                                    Professional Match
+                                </h6>
+
+                                <h1 class="text-primary">
+                                    @evaluation.ProfessionalMatchScore%
+                                </h1>
+
+                                <p>
+                                    Technical qualifications, experience,
+                                    skills and projects.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card border-success h-100">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted">
+                                    Employment Feasibility
+                                </h6>
+
+                                <h1 class="text-success">
+                                    @evaluation.EmploymentFeasibilityScore%
+                                </h1>
+
+                                <p>
+                                    Remote work, geography, compensation
+                                    and employment preferences.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <h5>Professional Match Assessment</h5>
+                <p>@evaluation.ProfessionalMatchAssessment</p>
+
+                <h5>Employment Feasibility Assessment</h5>
+                <p>@evaluation.EmploymentFeasibilityAssessment</p>
+
+                <h5>Matching Skills</h5>
+                @if (evaluation.MatchingSkills.Any())
+                {
+                    <ul>
+                        @foreach (var item in evaluation.MatchingSkills)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted">No matching skills identified.</p>
+                }
+
+                <h5>Matching Experience</h5>
+                @if (evaluation.MatchingExperience.Any())
+                {
+                    <ul>
+                        @foreach (var item in evaluation.MatchingExperience)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted">No matching experience identified.</p>
+                }
+
+                <h5>Matching Projects</h5>
+                @if (evaluation.MatchingProjects.Any())
+                {
+                    <ul>
+                        @foreach (var item in evaluation.MatchingProjects)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted">No matching projects identified.</p>
+                }
+
+                <h5>Skill Gaps</h5>
+                @if (evaluation.SkillGaps.Any())
+                {
+                    <ul>
+                        @foreach (var item in evaluation.SkillGaps)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted">No significant skill gaps identified.</p>
+                }
+
+                <h5>Experience Gaps</h5>
+                @if (evaluation.ExperienceGaps.Any())
+                {
+                    <ul>
+                        @foreach (var item in evaluation.ExperienceGaps)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted">No significant experience gaps identified.</p>
+                }
+
+                <hr />
+
+                <h5>Employment Considerations</h5>
+
+                <p>
+                    <strong>Remote Work:</strong>
+                    @evaluation.RemoteWorkAssessment
+                </p>
+
+                <p>
+                    <strong>Geography:</strong>
+                    @evaluation.GeographicAssessment
+                </p>
+
+                <p>
+                    <strong>Compensation:</strong>
+                    @evaluation.CompensationAssessment
+                </p>
+
+                <p>
+                    <strong>Employment Type:</strong>
+                    @evaluation.EmploymentTypeAssessment
+                </p>
+
+                <hr />
+
+                <h5>Recommendation</h5>
+                <p>
+                    <strong>@evaluation.Recommendation</strong>
+                </p>
+
+                <h5>Evaluation Summary</h5>
+                <p>@evaluation.EvaluationSummary</p>
+
+                <small class="text-muted">
+                    Evaluated:
+                    @evaluation.EvaluatedAt.ToLocalTime().ToString("g")
+                </small>
+            }
+            else if (!string.IsNullOrWhiteSpace(Model.AiEvaluation))
+            {
+                <div class="alert alert-warning">
+                    An evaluation record exists, but it could not be
+                    interpreted using the current evaluation format.
+                    Original data:
+                    <pre class="mt-2">@Model.AiEvaluation</pre>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-secondary">
+                    This opportunity has not yet been evaluated.
+                </div>
+            }
+
+        </div>
+    </div>
+
+    <div class="card border-success mb-4">
+        <div class="card-header">
+            <strong>Your Application Decision</strong>
+        </div>
+
+        <div class="card-body">
+            <p class="text-muted">
+                Review the AI recommendation above, then record your own decision.
+                When an AI evaluation exists, the fields below are initially populated
+                with its recommendation so you can accept or revise them. Saving records
+                your selected decision; it does not approve or reject the extracted
+                opportunity and does not submit a job application.
+            </p>
+
+            <div class="mb-3">
+                <strong>Current Decision:</strong>
+                @if (string.IsNullOrWhiteSpace(Model.ApplicationDecision))
+                {
+                    <span class="text-muted">Not yet decided</span>
+                }
+                else
+                {
+                    <span class="badge bg-success fs-6">@Model.ApplicationDecision</span>
+                }
+
+                <div class="small text-muted mt-1">
+                    Last updated:
+                    @(Model.DateDecisionMade?.ToLocalTime().ToString("g") ?? "Not recorded")
+                </div>
+            </div>
+
+            <form asp-controller="ExtractedJobOpportunities"
+                  asp-action="SaveDecision"
+                  asp-route-id="@Model.Id"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label for="applicationDecision" class="form-label">
+                        Your Application Decision
+                    </label>
+                    <select id="applicationDecision"
+                            name="applicationDecision"
+                            class="form-select"
+                            required>
+                        <option value="">-- Select a decision --</option>
+                        <option value="Apply" selected="@(Model.ApplicationDecision == "Apply")">Apply</option>
+                        <option value="Conditional Match" selected="@(Model.ApplicationDecision == "Conditional Match")">Conditional Match</option>
+                        <option value="Contact Recruiter" selected="@(Model.ApplicationDecision == "Contact Recruiter")">Contact Recruiter</option>
+                        <option value="Deprioritize" selected="@(Model.ApplicationDecision == "Deprioritize")">Deprioritize</option>
+                        <option value="Pass" selected="@(Model.ApplicationDecision == "Pass")">Pass</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="decisionRationale" class="form-label">
+                        Your Decision Rationale
+                    </label>
+                    <textarea id="decisionRationale"
+                              name="decisionRationale"
+                              class="form-control"
+                              rows="4"
+                              maxlength="2000"
+                              placeholder="Explain why you accepted or changed the AI recommendation...">@Model.DecisionRationale</textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label for="recommendedNextAction" class="form-label">
+                        Next Action / Follow-up
+                    </label>
+                    <textarea id="recommendedNextAction"
+                              name="recommendedNextAction"
+                              class="form-control"
+                              rows="3"
+                              maxlength="2000"
+                              placeholder="For example: Contact the recruiter to confirm a fully remote arrangement before applying.">@Model.RecommendedNextAction</textarea>
+                </div>
+
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-save"></i>
+                    Save My Decision
+                </button>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.ApplicationDecision == "Apply")
+    {
+        <div class="card border-primary mb-4">
+            <div class="card-header">
+                <strong>Application Pipeline</strong>
+            </div>
+            <div class="card-body">
+                @if (Model.ExtractionStatus == "Approved" &&
+                     (Model.ResearchStatus == "Completed" || manualPostingAnalysisCompleted))
+                {
+                    <p>
+                        This opportunity is approved and has completed either automated
+                        research or manual posting analysis. It is ready to be added to
+                        your Job Applications pipeline. Creating the record does not submit
+                        an application to the employer.
+                    </p>
+
+                    <form asp-controller="ExtractedJobOpportunities"
+                          asp-action="CreateApplication"
+                          asp-route-id="@Model.Id"
+                          method="post">
+                        @Html.AntiForgeryToken()
+
+                        <button type="submit"
+                                class="btn btn-primary"
+                                onclick="return confirm('Create a Job Application record for this opportunity? This will not submit an application to the employer.');">
+                            <i class="bi bi-briefcase"></i>
+                            Create Job Application
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">
+                        To create a Job Application, this opportunity must be approved
+                        and have either completed automated research or a successfully
+                        applied manual posting analysis (Supplemented or Replaced).
+                        Current review status: <strong>@Model.ExtractionStatus</strong>.
+                        Research status: <strong>@Model.ResearchStatus</strong>.
+                        Manual posting analysis:
+                        <strong>@(manualPostingAnalysisCompleted ? "Completed" : "Not completed")</strong>.
+                    </p>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>Review Notes</strong>
+        </div>
+
+        <div class="card-body"
+             style="white-space: pre-wrap;">
+            @(string.IsNullOrWhiteSpace(Model.ReviewNotes)
+                ? "No review notes have been entered."
+                : Model.ReviewNotes)
+        </div>
+    </div>
+
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <strong>Opportunity Review Actions</strong>
+        </div>
+
+        <div class="card-body">
+
+            @if (Model.ExtractionStatus == "PendingReview")
+            {
+                <p>
+                    Review the extracted job information before approving
+                    or rejecting this opportunity.
+                </p>
+
+                <form asp-controller="ExtractedJobOpportunities"
+                      asp-action="Approve"
+                      asp-route-id="@Model.Id"
+                      method="post"
+                      class="d-inline">
+
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit"
+                            class="btn btn-success"
+                            onclick="return confirm('Approve this job opportunity?');">
+                        <i class="bi bi-check-circle"></i>
+                        Approve Opportunity
+                    </button>
+                </form>
+
+                <form asp-controller="ExtractedJobOpportunities"
+                      asp-action="Reject"
+                      asp-route-id="@Model.Id"
+                      method="post"
+                      class="d-inline">
+
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit"
+                            class="btn btn-danger"
+                            onclick="return confirm('Reject this job opportunity?');">
+                        <i class="bi bi-x-circle"></i>
+                        Reject Opportunity
+                    </button>
+                </form>
+            }
+            else
+            {
+                <p>
+                    This opportunity has been reviewed.
+                    Current status:
+                    <strong>@Model.ExtractionStatus</strong>
+                </p>
+
+                <p>
+                    Review Date:
+                    @(Model.DateReviewed?.ToLocalTime().ToString("g")
+                        ?? "Not recorded")
+                </p>
+            }
+
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <a asp-controller="ExtractedJobOpportunities"
+           asp-action="Index"
+           class="btn btn-secondary">
+            Back to Review List
+        </a>
+    </div>
+
+</div>

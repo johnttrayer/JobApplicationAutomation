@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="JobApplicationAutomation.Data/JobApplicationAutomation.Data.csproj" />
+  <Project Path="JobApplicationAutomation.Gmail/JobApplicationAutomation.Gmail.csproj" />
+  <Project Path="JobApplicationAutomation.Services/JobApplicationAutomation.Services.csproj" />
+  <Project Path="JobApplicationAutomation.Web/JobApplicationAutomation.Web.csproj" />
+  <Project Path="JobApplicationAutomation.Worker/JobApplicationAutomation.Worker.csproj" />
+</Solution>

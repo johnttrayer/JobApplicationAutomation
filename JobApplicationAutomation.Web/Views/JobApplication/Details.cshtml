@@ -1,0 +1,214 @@
+﻿@model JobApplicationAutomation.Data.Entities.JobApplication
+
+@{
+    ViewData["Title"] = "Application Details";
+}
+
+<h2>Application Details</h2>
+<hr />
+
+<h4>Job Information</h4>
+
+<dl class="row">
+    <dt class="col-sm-3">Job Title</dt>
+    <dd class="col-sm-9">@Model.JobOpportunity?.JobTitle</dd>
+
+    <dt class="col-sm-3">Company</dt>
+    <dd class="col-sm-9">@Model.JobOpportunity?.CompanyName</dd>
+
+    <dt class="col-sm-3">Location</dt>
+    <dd class="col-sm-9">@Model.JobOpportunity?.Location</dd>
+
+    <dt class="col-sm-3">Work Arrangement</dt>
+    <dd class="col-sm-9">@Model.JobOpportunity?.WorkArrangement</dd>
+
+    <dt class="col-sm-3">Posting URL</dt>
+    <dd class="col-sm-9">
+        @if (!string.IsNullOrWhiteSpace(Model.JobOpportunity?.PostingUrl))
+        {
+            <a href="@Model.JobOpportunity.PostingUrl"
+               target="_blank" rel="noopener noreferrer">
+                View Job Posting
+            </a>
+        }
+    </dd>
+</dl>
+
+<hr />
+<h4>Application Information</h4>
+
+<dl class="row">
+    <dt class="col-sm-3">Date Applied</dt>
+    <dd class="col-sm-9">
+        @(Model.DateApplied?.ToString("MM/dd/yyyy") ?? "Not applied")
+    </dd>
+
+    <dt class="col-sm-3">Status</dt>
+    <dd class="col-sm-9">@Model.ApplicationStatus</dd>
+
+    <dt class="col-sm-3">Application Method</dt>
+    <dd class="col-sm-9">@Model.ApplicationMethod</dd>
+
+    <dt class="col-sm-3">Application URL</dt>
+    <dd class="col-sm-9">@Model.ApplicationUrl</dd>
+
+    <dt class="col-sm-3">Resume Version</dt>
+    <dd class="col-sm-9">@Model.ResumeVersion</dd>
+
+    <dt class="col-sm-3">Cover Letter</dt>
+    <dd class="col-sm-9">
+        <pre style="white-space: pre-wrap">@Model.CoverLetter</pre>
+    </dd>
+</dl>
+
+<hr />
+<h4>Recruiter Information</h4>
+
+<dl class="row">
+    <dt class="col-sm-3">Recruiter</dt>
+    <dd class="col-sm-9">@Model.RecruiterName</dd>
+
+    <dt class="col-sm-3">Recruiter Email</dt>
+    <dd class="col-sm-9">@Model.RecruiterEmail</dd>
+</dl>
+
+<hr />
+<h4>Interview and Follow-Up</h4>
+
+<dl class="row">
+    <dt class="col-sm-3">Interview Date</dt>
+    <dd class="col-sm-9">
+        @(Model.InterviewDate?.ToString("MM/dd/yyyy") ?? "—")
+    </dd>
+
+    <dt class="col-sm-3">Interview Notes</dt>
+    <dd class="col-sm-9">@Model.InterviewNotes</dd>
+
+    <dt class="col-sm-3">Follow-Up Date</dt>
+    <dd class="col-sm-9">
+        @(Model.FollowUpDate?.ToString("MM/dd/yyyy") ?? "—")
+    </dd>
+
+    <dt class="col-sm-3">Notes</dt>
+    <dd class="col-sm-9">@Model.Notes</dd>
+
+    <dt class="col-sm-3">Outcome</dt>
+    <dd class="col-sm-9">@Model.Outcome</dd>
+</dl>
+
+<hr />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0">Follow-up Tasks</h4>
+    <a asp-action="CreateTask"
+       asp-route-jobApplicationId="@Model.Id"
+       class="btn btn-success">
+        Add Follow-up Task
+    </a>
+</div>
+
+@if (Model.FollowUpTasks == null || !Model.FollowUpTasks.Any())
+{
+    <p class="text-muted">No follow-up tasks have been created for this application.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Task</th>
+                    <th>Type</th>
+                    <th>Due Date</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var task in Model.FollowUpTasks.OrderBy(t => t.DueDate))
+                {
+                    <tr>
+                        <td>
+                            <strong>@task.TaskTitle</strong>
+                            @if (!string.IsNullOrWhiteSpace(task.Description))
+                            {
+                                <div class="small text-muted">@task.Description</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(task.Notes))
+                            {
+                                <div class="small">Notes: @task.Notes</div>
+                            }
+                        </td>
+                        <td>@task.TaskType</td>
+                        <td>@(task.DueDate?.ToString("MM/dd/yyyy") ?? "—")</td>
+                        <td>@task.Priority</td>
+                        <td>
+                            @if (task.Status == "Completed")
+                            {
+                                <span class="badge bg-success">Completed</span>
+                            }
+                            else if (task.DueDate.HasValue && task.DueDate.Value.Date < DateTime.Today)
+                            {
+                                <span class="badge bg-danger">Overdue</span>
+                                <div class="small">@task.Status</div>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">@task.Status</span>
+                            }
+                        </td>
+                        <td class="text-nowrap">
+                            <a asp-action="EditTask"
+                               asp-route-id="@task.Id"
+                               class="btn btn-sm btn-outline-primary">
+                                Edit
+                            </a>
+                            @if (task.Status != "Completed" && task.Status != "Cancelled")
+                            {
+                                <form asp-action="CompleteTask"
+                                      asp-route-id="@task.Id"
+                                      method="post"
+                                      class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-success">
+                                        Complete
+                                    </button>
+                                </form>
+                            }
+                            @if (task.Status == "Completed" && task.CompletedDate.HasValue)
+                            {
+                                <div class="small text-muted">
+                                    @task.CompletedDate.Value.ToLocalTime().ToString("MM/dd/yyyy")
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<div class="mt-4">
+    <a asp-action="Edit" asp-route-id="@Model.Id"
+       class="btn btn-primary">Edit Application</a>
+
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+
+    <a asp-controller="ApplicationDocuments" asp-action="Index"
+       asp-route-jobApplicationId="@Model.Id" class="btn btn-outline-primary">
+        Application Documents
+    </a>
+
+    <a asp-controller="Resume" asp-action="Generate"
+       asp-route-jobApplicationId="@Model.Id" class="btn btn-success">
+        Generate Tailored Resume
+    </a>
+
+    <a asp-controller="CoverLetter" asp-action="Generate"
+       asp-route-jobApplicationId="@Model.Id" class="btn btn-outline-success">
+        Generate Cover Letter
+    </a>
+
+</div>

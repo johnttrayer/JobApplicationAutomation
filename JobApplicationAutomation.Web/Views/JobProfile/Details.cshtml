@@ -1,0 +1,126 @@
+﻿@model JobApplicationAutomation.Data.Entities.JobProfile
+
+@{
+    ViewData["Title"] = "Professional Profile Details";
+}
+
+<h1>Professional Profile</h1>
+
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between">
+        <h5 class="mb-0">@Model.ProfileName</h5>
+        @if (Model.IsActive)
+        {
+            <span class="badge bg-success">Active</span>
+        }
+        else
+        {
+            <span class="badge bg-secondary">Inactive</span>
+        }
+    </div>
+
+    <div class="card-body">
+
+        <h5>Contact Information</h5>
+        <dl class="row">
+            <dt class="col-sm-3">Full Name</dt>
+            <dd class="col-sm-9">@Model.FullName</dd>
+
+            <dt class="col-sm-3">Email</dt>
+            <dd class="col-sm-9">@Model.Email</dd>
+
+            <dt class="col-sm-3">Phone</dt>
+            <dd class="col-sm-9">@Model.Phone</dd>
+
+            <dt class="col-sm-3">Location</dt>
+            <dd class="col-sm-9">@Model.Location</dd>
+        </dl>
+
+        <hr />
+
+        <h5>Professional Summary</h5>
+        <p style="white-space: pre-line">
+            @Model.ProfessionalSummary
+        </p>
+
+        <hr />
+
+        <h5>Technical Skills</h5>
+        <p style="white-space: pre-line">
+            @Model.TechnicalSkills
+        </p>
+
+        <hr />
+
+        <h5>Work History</h5>
+        <p style="white-space: pre-line">
+            @Model.WorkHistory
+        </p>
+
+        <hr />
+
+        <h5>Education</h5>
+        <p style="white-space: pre-line">
+            @Model.Education
+        </p>
+
+        <hr />
+
+        <h5>Certifications</h5>
+        <p style="white-space: pre-line">
+            @Model.Certifications
+        </p>
+
+        <hr />
+
+        <small class="text-muted">
+            Created: @Model.CreatedDate.ToLocalTime().ToString("g")
+            @if (Model.ModifiedDate.HasValue)
+            {
+                <span>
+                    | Modified: @Model.ModifiedDate.Value
+                    .ToLocalTime().ToString("g")
+                </span>
+            }
+        </small>
+
+    </div>
+
+
+    <div class="card-footer">
+
+        <a asp-action="Edit"
+           asp-route-id="@Model.Id"
+           class="btn btn-primary">
+            Edit Profile
+        </a>
+
+        <a asp-controller="ProfessionalExperience"
+           asp-action="Index"
+           asp-route-jobProfileId="@Model.Id"
+           class="btn btn-success">
+            Manage Professional Experience
+        </a>
+
+        <a asp-controller="ProfessionalSkills"
+           asp-action="Index"
+           asp-route-jobProfileId="@Model.Id"
+           class="btn btn-success">
+            Manage Professional Skills
+        </a>
+
+        <a asp-controller="ProfessionalProjects"
+           asp-action="Index"
+           asp-route-jobProfileId="@Model.Id"
+           class="btn btn-success">
+            Manage Professional Projects
+        </a>
+
+        <a asp-action="Index"
+           class="btn btn-secondary">
+            Back to Profiles
+        </a>
+
+    </div>
+
+</div>

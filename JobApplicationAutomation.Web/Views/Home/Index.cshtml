@@ -1,0 +1,184 @@
+﻿@model JobApplicationAutomation.Web.Models.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Job Search Dashboard</h2>
+            <p class="text-muted mb-0">
+                Overview of your job search and application activity.
+            </p>
+        </div>
+    </div>
+
+    <h4 class="mb-3">Job Opportunities</h4>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Opportunities</h6>
+                    <h2>@Model.TotalOpportunities</h2>
+                    <a asp-controller="JobOpportunity"
+                       asp-action="Index"
+                       class="btn btn-sm btn-outline-primary">
+                        View Opportunities
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">New Opportunities</h6>
+                    <h2>@Model.NewOpportunities</h2>
+                    <a asp-controller="JobOpportunity"
+                       asp-action="Index"
+                       class="btn btn-sm btn-outline-primary">
+                        Review Opportunities
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <h4 class="mb-3">Application Pipeline</h4>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Applications</h6>
+                    <h2>@Model.TotalApplications</h2>
+                    <a asp-controller="JobApplication"
+                       asp-action="Index"
+                       class="btn btn-sm btn-outline-primary">
+                        View Applications
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Applications Submitted</h6>
+                    <h2>@Model.ApplicationsSubmitted</h2>
+                    <a asp-controller="JobApplication"
+                       asp-action="Index"
+                       class="btn btn-sm btn-outline-primary">
+                        View Applications
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Interviews Scheduled</h6>
+                    <h2>@Model.InterviewsScheduled</h2>
+                    <a asp-controller="JobApplication"
+                       asp-action="Index"
+                       class="btn btn-sm btn-outline-primary">
+                        View Applications
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Follow-Ups Due</h6>
+                    <h2>@Model.FollowUpsDue</h2>
+                    <a asp-controller="JobApplication"
+                       asp-action="Index"
+                       class="btn btn-sm btn-outline-primary">
+                        View Applications
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Offers Received</h6>
+                    <h2>@Model.OffersReceived</h2>
+                    <a asp-controller="JobApplication"
+                       asp-action="Index"
+                       class="btn btn-sm btn-outline-primary">
+                        View Applications
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <h4 class="mb-3">Job Search Management</h4>
+
+    <div class="row g-3">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5>Job Profiles</h5>
+                    <p class="text-muted">
+                        Manage your professional profile, skills,
+                        work history, and qualifications.
+                    </p>
+                    <a asp-controller="JobProfile"
+                       asp-action="Index"
+                       class="btn btn-primary">
+                        Manage Profiles
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5>Job Opportunities</h5>
+                    <p class="text-muted">
+                        Review and manage discovered job openings.
+                    </p>
+                    <a asp-controller="JobOpportunity"
+                       asp-action="Index"
+                       class="btn btn-primary">
+                        Manage Opportunities
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5>Job Applications</h5>
+                    <p class="text-muted">
+                        Track applications, interviews, recruiters,
+                        and follow-up activities.
+                    </p>
+                    <a asp-controller="JobApplication"
+                       asp-action="Index"
+                       class="btn btn-primary">
+                        Manage Applications
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>

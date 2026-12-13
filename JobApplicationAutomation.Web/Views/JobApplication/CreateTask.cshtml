@@ -1,0 +1,64 @@
+﻿@model JobApplicationAutomation.Data.Entities.JobFollowUpTask
+
+@{
+    ViewData["Title"] = "Create Follow-up Task";
+}
+
+<h2>Create Follow-up Task</h2>
+<hr />
+
+<form asp-action="CreateTask" method="post">
+    @Html.AntiForgeryToken()
+    <input asp-for="JobApplicationId" type="hidden" />
+
+    <div class="mb-3">
+        <label asp-for="TaskTitle" class="form-label">Task Title</label>
+        <input asp-for="TaskTitle" class="form-control"
+               placeholder="e.g., Contact recruiter about remote-work arrangement" required />
+        <span asp-validation-for="TaskTitle" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="TaskType" class="form-label">Task Type</label>
+        <select asp-for="TaskType" class="form-select">
+            <option>Recruiter Contact</option>
+            <option>Follow-up</option>
+            <option>Interview</option>
+            <option>Application</option>
+            <option>Other</option>
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label">Description</label>
+        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label asp-for="DueDate" class="form-label">Due Date</label>
+            <input asp-for="DueDate" type="date" class="form-control" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="Priority" class="form-label">Priority</label>
+            <select asp-for="Priority" class="form-select">
+                <option>High</option>
+                <option selected>Normal</option>
+                <option>Low</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Notes" class="form-label">Notes</label>
+        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Create Task</button>
+    <a asp-action="Details" asp-route-id="@Model.JobApplicationId"
+       class="btn btn-secondary">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

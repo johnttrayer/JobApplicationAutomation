@@ -1,0 +1,272 @@
+﻿@model JobApplicationAutomation.Web.Models.ApplicationPipelineDashboardViewModel
+
+@{
+    ViewData["Title"] = "Application Pipeline";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>Application Pipeline</h1>
+        <p class="text-muted mb-0">
+            Track opportunities from discovery through application, interviews, and outcomes.
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="ExtractedJobOpportunities" asp-action="Index" class="btn btn-outline-primary">
+            View Opportunities
+        </a>
+        <a asp-controller="JobApplication" asp-action="Index" class="btn btn-primary">
+            View Applications
+        </a>
+    </div>
+</div>
+
+<h4 class="mb-3">Opportunity pipeline</h4>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Discovered</div>
+                <div class="fs-2 fw-semibold">@Model.DiscoveredOpportunities</div>
+                <a asp-controller="ExtractedJobOpportunities" asp-action="Index" class="small">View opportunities</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Evaluated</div>
+                <div class="fs-2 fw-semibold">@Model.EvaluatedOpportunities</div>
+                <span class="small text-muted">AI evaluation saved</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Approved</div>
+                <div class="fs-2 fw-semibold">@Model.ApprovedOpportunities</div>
+                <span class="small text-muted">Review status</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Pending review</div>
+                <div class="fs-2 fw-semibold">@Model.PendingOpportunityReview</div>
+                <a asp-controller="ExtractedJobOpportunities" asp-action="Index" asp-route-extractionStatus="PendingReview" class="small">Review now</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Undecided</div>
+                <div class="fs-2 fw-semibold">@Model.UndecidedOpportunities</div>
+                <a asp-controller="ExtractedJobOpportunities" asp-action="DecisionDashboard" asp-route-decision="Undecided" class="small">Review decisions</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Total</div>
+                <div class="fs-2 fw-semibold">@Model.TotalOpportunities</div>
+                <span class="small text-muted">Extracted records</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h4 class="mb-3">Job application pipeline</h4>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Not applied</div>
+                <div class="fs-2 fw-semibold">@Model.NotAppliedCount</div>
+                <span class="small text-muted">Tracking records only</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Applied</div>
+                <div class="fs-2 fw-semibold">@Model.AppliedCount</div>
+                <span class="small text-muted">Submitted applications</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Recruiter contact</div>
+                <div class="fs-2 fw-semibold">@Model.RecruiterContactCount</div>
+                <span class="small text-muted">Recruiter stage</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Interviewing</div>
+                <div class="fs-2 fw-semibold">@Model.InterviewingCount</div>
+                <span class="small text-muted">Interview stage</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Offers</div>
+                <div class="fs-2 fw-semibold">@Model.OfferCount</div>
+                <span class="small text-muted">Offer stage</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Closed</div>
+                <div class="fs-2 fw-semibold">@Model.ClosedCount</div>
+                <span class="small text-muted">Rejected, withdrawn, hired, closed</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h4 class="mb-3">Items requiring attention</h4>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card border-warning h-100">
+            <div class="card-body">
+                <div class="text-muted small">Upcoming interviews</div>
+                <div class="fs-2 fw-semibold">@Model.UpcomingInterviewCount</div>
+                <span class="small text-muted">Interview dates today or later</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-danger h-100">
+            <div class="card-body">
+                <div class="text-muted small">Overdue follow-up tasks</div>
+                <div class="fs-2 fw-semibold">@Model.OverdueTaskCount</div>
+                <a asp-action="FollowUpTasks" class="small">Open follow-up tasks</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-danger h-100">
+            <div class="card-body">
+                <div class="text-muted small">Overdue application reminders</div>
+                <div class="fs-2 fw-semibold">@Model.OverdueApplicationFollowUpCount</div>
+                <span class="small text-muted">Past application follow-up dates</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-warning h-100">
+            <div class="card-body">
+                <div class="text-muted small">Aging opportunities</div>
+                <div class="fs-2 fw-semibold">@Model.AgingOpportunityCount</div>
+                <span class="small text-muted">Unresolved for 14+ days</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-xl-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Recent job applications</h5>
+                <a asp-action="Index" class="btn btn-sm btn-outline-primary">All applications</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.RecentApplications.Count == 0)
+                {
+                    <p class="text-muted p-3 mb-0">No job application records have been created yet.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Position / Company</th>
+                                    <th>Status</th>
+                                    <th>Applied</th>
+                                    <th>Interview</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.RecentApplications)
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong>@item.JobTitle</strong><br />
+                                            <span class="text-muted small">@item.CompanyName</span>
+                                        </td>
+                                        <td>@item.ApplicationStatus</td>
+                                        <td>@(item.DateApplied?.ToString("MMM d, yyyy") ?? "—")</td>
+                                        <td>@(item.InterviewDate?.ToString("MMM d, yyyy") ?? "—")</td>
+                                        <td>
+                                            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Open</a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Aging opportunities</h5>
+                <a asp-controller="ExtractedJobOpportunities" asp-action="Index" class="btn btn-sm btn-outline-primary">All opportunities</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.AgingOpportunities.Count == 0)
+                {
+                    <p class="text-muted p-3 mb-0">No unresolved opportunities are currently 14 or more days old.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Position / Company</th>
+                                    <th>Decision</th>
+                                    <th>Age</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.AgingOpportunities)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-controller="ExtractedJobOpportunities" asp-action="Details" asp-route-id="@item.Id">
+                                                @item.JobTitle
+                                            </a><br />
+                                            <span class="text-muted small">@item.CompanyName</span>
+                                        </td>
+                                        <td>@item.ApplicationDecision</td>
+                                        <td>@item.DaysWaiting days</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

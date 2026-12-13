@@ -1,0 +1,123 @@
+﻿@model JobApplicationAutomation.Web.Models.GmailJobExtractionViewModel
+
+@{
+    ViewData["Title"] = "Extract Job Opportunities";
+}
+
+<div class="container mt-4">
+    <h2>Extract Job Opportunities</h2>
+
+    <p class="text-muted">
+        Select a classified Job Posting or Recruiter Outreach email.
+        AI will identify and extract the job opportunities contained in it.
+    </p>
+
+    <hr />
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    @if (Model.EligibleMessages.Count == 0)
+    {
+        <div class="alert alert-info">
+            No eligible messages were found.
+            Classify messages as Job Posting or Recruiter Outreach first.
+        </div>
+    }
+    else
+    {
+        <form asp-controller="Gmail"
+              asp-action="ExtractJobOpportunities"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label for="selectedMessageId" class="form-label">
+                    Select an email
+                </label>
+
+                <select id="selectedMessageId"
+                        name="selectedMessageId"
+                        class="form-select"
+                        required>
+
+                    <option value="">-- Select an email --</option>
+
+                    @foreach (var message in Model.EligibleMessages)
+                    {
+                        <option value="@message.Id"
+                                selected="@(Model.SelectedMessageId == message.Id)">
+                            @(message.MessageDate?.ToString("MM/dd/yyyy") ?? "Unknown date")
+                            - @message.Subject
+                            - @message.From
+                            [@message.MessageCategory]
+                            (Previously extracted: @message.ExistingExtractedCount)
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Extract Opportunities with AI
+            </button>
+        </form>
+    }
+
+    @if (Model.SelectedMessageId > 0 &&
+         !string.IsNullOrWhiteSpace(Model.EmailSubject))
+    {
+        <hr />
+
+        <h4>Extraction Results</h4>
+
+        <p><strong>Email:</strong> @Model.EmailSubject</p>
+
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h5>Extracted</h5>
+                        <h3>@Model.OpportunitiesExtracted</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h5>Saved for Review</h5>
+                        <h3>@Model.OpportunitiesSaved</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h5>Duplicates Skipped</h5>
+                        <h3>@Model.DuplicatesSkipped</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <hr />
+
+    <a asp-controller="Gmail"
+       asp-action="Messages"
+       class="btn btn-outline-secondary">
+        Retrieved Messages
+    </a>
+
+    <a asp-controller="Home"
+       asp-action="Index"
+       class="btn btn-outline-secondary">
+        Dashboard
+    </a>
+</div>

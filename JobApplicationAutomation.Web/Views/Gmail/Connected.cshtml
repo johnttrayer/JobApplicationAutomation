@@ -1,0 +1,53 @@
+﻿@model IReadOnlyList<string>
+
+@{
+    ViewData["Title"] = "Gmail Connected";
+
+    const string gmailScope =
+        "https://www.googleapis.com/auth/gmail.readonly";
+
+    bool hasGmailAccess = Model.Contains(gmailScope);
+}
+
+<h2>Gmail Connection</h2>
+
+<hr />
+
+@if (hasGmailAccess)
+{
+    <div class="alert alert-success">
+        <h4>Gmail Authorization Successful!</h4>
+
+        Your Google account has authorized
+        JobApplicationAutomation to access Gmail
+        using read-only permissions.
+    </div>
+}
+else
+{
+    <div class="alert alert-warning">
+        Gmail read-only authorization was not found.
+        Please reconnect your account.
+    </div>
+}
+
+<h4>Authorized Google Scopes</h4>
+
+<ul>
+    @foreach (var scope in Model)
+    {
+        <li>@scope</li>
+    }
+</ul>
+
+<a asp-controller="Gmail"
+   asp-action="Labels"
+   class="btn btn-primary">
+    Retrieve Gmail Labels
+</a>
+
+<a asp-controller="Home"
+   asp-action="Index"
+   class="btn btn-secondary">
+    Return to Dashboard
+</a>

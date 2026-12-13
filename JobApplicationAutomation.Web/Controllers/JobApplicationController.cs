@@ -1,0 +1,614 @@
+﻿
+using JobApplicationAutomation.Data.Context;
+using JobApplicationAutomation.Data.Entities;
+using JobApplicationAutomation.Web.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+
+
+
+namespace JobApplicationAutomation.Web.Controllers;
+
+public class JobApplicationController : Controller
+{
+    private readonly JobApplicationDbContext _context;
+
+    public JobApplicationController(JobApplicationDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<IActionResult> Index()
+    {
+        var applications = await _context.JobApplications
+            .Include(a => a.JobOpportunity)
+            .AsNoTracking()
+            .OrderByDescending(a => a.DateApplied ?? a.CreatedDate)
+            .ToListAsync();
+
+        return View(applications);
+    }
+
+
+
+    // Centralized view of extracted opportunities and tracked job applications.
+    [HttpGet]
+    public async Task<IActionResult> ApplicationPipeline()
+    {
+        var today = DateTime.Today;
+        var agingCutoff = today.AddDays(-14);
+
+        var extractedOpportunities = await _context.ExtractedJobOpportunities
+            .AsNoTracking()
+            .ToListAsync();
+
+        var applications = await _context.JobApplications
+            .Include(a => a.JobOpportunity)
+            .AsNoTracking()
+            .ToListAsync();
+
+        var followUpTasks = await _context.JobFollowUpTasks
+            .AsNoTracking()
+            .ToListAsync();
+
+        bool HasEvaluation(ExtractedJobOpportunity opportunity) =>
+            !string.IsNullOrWhiteSpace(opportunity.AiEvaluation);
+
+        bool IsClosed(string? status)
+        {
+            var value = (status ?? string.Empty).Trim();
+            return value.Contains("reject", StringComparison.OrdinalIgnoreCase)
+                || value.Contains("withdraw", StringComparison.OrdinalIgnoreCase)
+                || value.Contains("hire", StringComparison.OrdinalIgnoreCase)
+                || value.Equals("Closed", StringComparison.OrdinalIgnoreCase);
+        }
+
+        bool IsNotApplied(string? status) =>
+            string.Equals(
+                (status ?? string.Empty).Trim(),
+                "Not Applied",
+                StringComparison.OrdinalIgnoreCase);
+
+        bool IsRecruiterContact(string? status) =>
+            (status ?? string.Empty).Contains("recruiter", StringComparison.OrdinalIgnoreCase)
+            || (status ?? string.Empty).Contains("contact", StringComparison.OrdinalIgnoreCase);
+
+        bool IsInterviewing(string? status) =>
+            (status ?? string.Empty).Contains("interview", StringComparison.OrdinalIgnoreCase);
+
+        bool IsOffer(string? status) =>
+            (status ?? string.Empty).Contains("offer", StringComparison.OrdinalIgnoreCase);
+
+        bool IsApplied(string? status) =>
+            !IsNotApplied(status)
+            && (status ?? string.Empty).Contains("applied", StringComparison.OrdinalIgnoreCase)
+            && !IsClosed(status)
+            && !IsRecruiterContact(status)
+            && !IsInterviewing(status)
+            && !IsOffer(status);
+
+        var agingOpportunities = extractedOpportunities
+            .Where(o =>
+                o.DateExtracted.Date <= agingCutoff
+                && !string.Equals(o.ExtractionStatus, "Rejected", StringComparison.OrdinalIgnoreCase)
+                && (
+                    string.Equals(o.ExtractionStatus, "PendingReview", StringComparison.OrdinalIgnoreCase)
+                    || string.IsNullOrWhiteSpace(o.ApplicationDecision)
+                    || string.Equals(o.ApplicationDecision, "Conditional Match", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(o.ApplicationDecision, "Contact Recruiter", StringComparison.OrdinalIgnoreCase)
+                ))
+            .OrderBy(o => o.DateExtracted)
+            .ToList();
+
+        var overdueTasks = followUpTasks.Count(t =>
+            t.Status != "Completed"
+            && t.Status != "Cancelled"
+            && t.DueDate.HasValue
+            && t.DueDate.Value.Date < today);
+
+        var overdueApplicationFollowUps = applications.Count(a =>
+            !IsClosed(a.ApplicationStatus)
+            && a.FollowUpDate.HasValue
+            && a.FollowUpDate.Value.Date < today);
+
+        var model = new ApplicationPipelineDashboardViewModel
+        {
+            TotalOpportunities = extractedOpportunities.Count,
+            DiscoveredOpportunities = extractedOpportunities.Count,
+            EvaluatedOpportunities = extractedOpportunities.Count(HasEvaluation),
+            ApprovedOpportunities = extractedOpportunities.Count(o =>
+                string.Equals(o.ExtractionStatus, "Approved", StringComparison.OrdinalIgnoreCase)),
+            PendingOpportunityReview = extractedOpportunities.Count(o =>
+                string.Equals(o.ExtractionStatus, "PendingReview", StringComparison.OrdinalIgnoreCase)),
+            UndecidedOpportunities = extractedOpportunities.Count(o =>
+                string.IsNullOrWhiteSpace(o.ApplicationDecision)),
+            TotalApplications = applications.Count,
+            NotAppliedCount = applications.Count(a => IsNotApplied(a.ApplicationStatus)),
+            AppliedCount = applications.Count(a => IsApplied(a.ApplicationStatus)),
+            RecruiterContactCount = applications.Count(a => IsRecruiterContact(a.ApplicationStatus)),
+            InterviewingCount = applications.Count(a => IsInterviewing(a.ApplicationStatus)),
+            OfferCount = applications.Count(a => IsOffer(a.ApplicationStatus)),
+            ClosedCount = applications.Count(a => IsClosed(a.ApplicationStatus)),
+            UpcomingInterviewCount = applications.Count(a =>
+                a.InterviewDate.HasValue && a.InterviewDate.Value.Date >= today),
+            OverdueTaskCount = overdueTasks,
+            OverdueApplicationFollowUpCount = overdueApplicationFollowUps,
+            AgingOpportunityCount = agingOpportunities.Count,
+            RecentApplications = applications
+                .OrderByDescending(a => a.ModifiedDate ?? a.DateApplied ?? a.CreatedDate)
+                .Take(10)
+                .Select(a => new ApplicationPipelineItemViewModel
+                {
+                    Id = a.Id,
+                    JobTitle = a.JobOpportunity?.JobTitle ?? "Unknown position",
+                    CompanyName = a.JobOpportunity?.CompanyName ?? "Unknown company",
+                    ApplicationStatus = string.IsNullOrWhiteSpace(a.ApplicationStatus)
+                        ? "Unspecified"
+                        : a.ApplicationStatus,
+                    DateApplied = a.DateApplied,
+                    InterviewDate = a.InterviewDate,
+                    FollowUpDate = a.FollowUpDate
+                })
+                .ToList(),
+            AgingOpportunities = agingOpportunities
+                .Take(10)
+                .Select(o => new AgingOpportunityPipelineItemViewModel
+                {
+                    Id = o.Id,
+                    JobTitle = o.JobTitle,
+                    CompanyName = o.CompanyName,
+                    ApplicationDecision = string.IsNullOrWhiteSpace(o.ApplicationDecision)
+                        ? "Undecided"
+                        : o.ApplicationDecision,
+                    ExtractionStatus = o.ExtractionStatus,
+                    DateExtracted = o.DateExtracted,
+                    DaysWaiting = Math.Max(0, (today - o.DateExtracted.Date).Days)
+                })
+                .ToList()
+        };
+
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Create()
+    {
+        await LoadJobOpportunities();
+        return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(JobApplication application)
+    {
+        // Confirm that the selected opportunity exists.
+        bool opportunityExists = await _context.JobOpportunities
+            .AnyAsync(j => j.Id == application.JobOpportunityId);
+
+        if (!opportunityExists)
+        {
+            ModelState.AddModelError(
+                "JobOpportunityId",
+                "Please select a valid job opportunity.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await LoadJobOpportunities(application.JobOpportunityId);
+            return View(application);
+        }
+
+        application.CreatedDate = DateTime.UtcNow;
+
+        if (string.IsNullOrWhiteSpace(application.ApplicationStatus))
+        {
+            application.ApplicationStatus = "Not Applied";
+        }
+
+        _context.JobApplications.Add(application);
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] =
+            "Job application successfully created.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    private async Task LoadJobOpportunities(int? selectedId = null)
+    {
+        var opportunities = await _context.JobOpportunities
+            .OrderBy(j => j.CompanyName)
+            .ThenBy(j => j.JobTitle)
+            .ToListAsync();
+
+        ViewBag.JobOpportunities = new SelectList(
+            opportunities,
+            "Id",
+            "JobTitle",
+            selectedId);
+    }
+
+
+    [HttpGet]
+    public async Task<IActionResult> Details(int? id)
+    {
+        if (id == null)
+            return NotFound();
+
+        var application = await _context.JobApplications
+            .Include(a => a.JobOpportunity)
+            .Include(a => a.FollowUpTasks)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (application == null)
+            return NotFound();
+
+        return View(application);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int? id)
+    {
+        if (id == null)
+            return NotFound();
+
+        var application = await _context.JobApplications
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (application == null)
+            return NotFound();
+
+        await LoadJobOpportunities(application.JobOpportunityId);
+
+        return View(application);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, JobApplication model)
+    {
+        if (id != model.Id)
+            return NotFound();
+
+        var application = await _context.JobApplications
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (application == null)
+            return NotFound();
+
+        bool opportunityExists = await _context.JobOpportunities
+            .AnyAsync(j => j.Id == model.JobOpportunityId);
+
+        if (!opportunityExists)
+        {
+            ModelState.AddModelError(
+                "JobOpportunityId",
+                "Please select a valid job opportunity.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await LoadJobOpportunities(model.JobOpportunityId);
+            return View(model);
+        }
+
+        // Update editable fields only.
+        application.JobOpportunityId = model.JobOpportunityId;
+        application.DateApplied = model.DateApplied;
+        application.ApplicationStatus = model.ApplicationStatus;
+        application.ApplicationMethod = model.ApplicationMethod;
+        application.ApplicationUrl = model.ApplicationUrl;
+        application.ResumeVersion = model.ResumeVersion;
+        application.CoverLetter = model.CoverLetter;
+        application.RecruiterName = model.RecruiterName;
+        application.RecruiterEmail = model.RecruiterEmail;
+        application.InterviewDate = model.InterviewDate;
+        application.InterviewNotes = model.InterviewNotes;
+        application.FollowUpDate = model.FollowUpDate;
+        application.Notes = model.Notes;
+        application.Outcome = model.Outcome;
+        application.ModifiedDate = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] =
+            "Job application successfully updated.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+
+    // Centralized dashboard for follow-up tasks across all applications.
+    [HttpGet]
+    public async Task<IActionResult> FollowUpTasks(
+        string? search,
+        string? status,
+        string? priority,
+        string? taskType,
+        string sortBy = "dueDate",
+        string sortOrder = "asc")
+    {
+        var today = DateTime.Today;
+        var tasksQuery = _context.JobFollowUpTasks
+            .Include(t => t.JobApplication)
+                .ThenInclude(a => a!.JobOpportunity)
+            .AsNoTracking();
+
+        var allTasks = await tasksQuery.ToListAsync();
+
+        var model = new FollowUpTaskDashboardViewModel
+        {
+            TotalCount = allTasks.Count,
+            PendingCount = allTasks.Count(t => t.Status == "Pending"),
+            InProgressCount = allTasks.Count(t => t.Status == "In Progress"),
+            CompletedCount = allTasks.Count(t => t.Status == "Completed"),
+            CancelledCount = allTasks.Count(t => t.Status == "Cancelled"),
+            OverdueCount = allTasks.Count(t =>
+                t.Status != "Completed" &&
+                t.Status != "Cancelled" &&
+                t.DueDate.HasValue &&
+                t.DueDate.Value.Date < today),
+            UpcomingCount = allTasks.Count(t =>
+                t.Status != "Completed" &&
+                t.Status != "Cancelled" &&
+                t.DueDate.HasValue &&
+                t.DueDate.Value.Date >= today &&
+                t.DueDate.Value.Date <= today.AddDays(7)),
+            Search = search ?? string.Empty,
+            SelectedStatus = status ?? string.Empty,
+            SelectedPriority = priority ?? string.Empty,
+            SelectedTaskType = taskType ?? string.Empty,
+            SortBy = sortBy,
+            SortOrder = sortOrder
+        };
+
+        IEnumerable<JobFollowUpTask> filtered = allTasks;
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            filtered = filtered.Where(t =>
+                t.TaskTitle.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                (t.Description ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                (t.JobApplication?.JobOpportunity?.CompanyName ?? "")
+                    .Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                (t.JobApplication?.JobOpportunity?.JobTitle ?? "")
+                    .Contains(term, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrWhiteSpace(status))
+            filtered = filtered.Where(t => t.Status == status);
+
+        if (!string.IsNullOrWhiteSpace(priority))
+            filtered = filtered.Where(t => t.Priority == priority);
+
+        if (!string.IsNullOrWhiteSpace(taskType))
+            filtered = filtered.Where(t => t.TaskType == taskType);
+
+        filtered = (sortBy.ToLowerInvariant(), sortOrder.ToLowerInvariant()) switch
+        {
+            ("priority", "desc") => filtered
+                .OrderByDescending(t => t.Priority == "High" ? 3 : t.Priority == "Normal" ? 2 : 1)
+                .ThenBy(t => t.DueDate),
+            ("priority", _) => filtered
+                .OrderBy(t => t.Priority == "High" ? 1 : t.Priority == "Normal" ? 2 : 3)
+                .ThenBy(t => t.DueDate),
+            ("company", "desc") => filtered.OrderByDescending(
+                t => t.JobApplication!.JobOpportunity!.CompanyName),
+            ("company", _) => filtered.OrderBy(
+                t => t.JobApplication!.JobOpportunity!.CompanyName),
+            ("title", "desc") => filtered.OrderByDescending(t => t.TaskTitle),
+            ("title", _) => filtered.OrderBy(t => t.TaskTitle),
+            ("dueDate", "desc") => filtered.OrderByDescending(t => t.DueDate),
+            _ => filtered.OrderBy(t => t.DueDate)
+        };
+
+        model.Tasks = filtered.Select(t => new FollowUpTaskDashboardItemViewModel
+        {
+            Id = t.Id,
+            JobApplicationId = t.JobApplicationId,
+            TaskTitle = t.TaskTitle,
+            TaskType = t.TaskType,
+            Description = t.Description,
+            DueDate = t.DueDate,
+            Priority = t.Priority,
+            Status = t.Status,
+            CompanyName = t.JobApplication?.JobOpportunity?.CompanyName ?? "Unknown company",
+            JobTitle = t.JobApplication?.JobOpportunity?.JobTitle ?? "Unknown position",
+            CompletedDate = t.CompletedDate
+        }).ToList();
+
+        return View(model);
+    }
+
+    // Create a follow-up task for a job application.
+    [HttpGet]
+    public async Task<IActionResult> CreateTask(int? jobApplicationId)
+    {
+        if (jobApplicationId == null)
+            return NotFound();
+
+        var applicationExists = await _context.JobApplications
+            .AnyAsync(a => a.Id == jobApplicationId.Value);
+
+        if (!applicationExists)
+            return NotFound();
+
+        return View(new JobFollowUpTask
+        {
+            JobApplicationId = jobApplicationId.Value,
+            TaskType = "Follow-up",
+            Priority = "Normal",
+            Status = "Pending"
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateTask(JobFollowUpTask model)
+    {
+        var applicationExists = await _context.JobApplications
+            .AnyAsync(a => a.Id == model.JobApplicationId);
+
+        if (!applicationExists)
+            return NotFound();
+
+        ModelState.Remove(nameof(JobFollowUpTask.JobApplication));
+        ModelState.Remove(nameof(JobFollowUpTask.CreatedDate));
+        ModelState.Remove(nameof(JobFollowUpTask.CompletedDate));
+        ModelState.Remove(nameof(JobFollowUpTask.ModifiedDate));
+
+        if (string.IsNullOrWhiteSpace(model.TaskTitle))
+            ModelState.AddModelError(nameof(model.TaskTitle), "Task title is required.");
+
+        if (string.IsNullOrWhiteSpace(model.TaskType))
+            ModelState.AddModelError(nameof(model.TaskType), "Task type is required.");
+
+        if (!ModelState.IsValid)
+            return View(model);
+
+        model.Id = 0;
+        model.CreatedDate = DateTime.UtcNow;
+        model.ModifiedDate = null;
+        model.CompletedDate = null;
+        model.Status = "Pending";
+
+        _context.JobFollowUpTasks.Add(model);
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = "Follow-up task successfully created.";
+
+        return RedirectToAction(nameof(Details), new { id = model.JobApplicationId });
+    }
+
+    // Edit an existing follow-up task.
+    [HttpGet]
+    public async Task<IActionResult> EditTask(int? id)
+    {
+        if (id == null)
+            return NotFound();
+
+        var task = await _context.JobFollowUpTasks
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == id.Value);
+
+        if (task == null)
+            return NotFound();
+
+        return View(task);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditTask(int id, JobFollowUpTask model)
+    {
+        if (id != model.Id)
+            return NotFound();
+
+        var task = await _context.JobFollowUpTasks
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (task == null)
+            return NotFound();
+
+        ModelState.Remove(nameof(JobFollowUpTask.JobApplication));
+        ModelState.Remove(nameof(JobFollowUpTask.CreatedDate));
+        ModelState.Remove(nameof(JobFollowUpTask.CompletedDate));
+        ModelState.Remove(nameof(JobFollowUpTask.ModifiedDate));
+
+        if (string.IsNullOrWhiteSpace(model.TaskTitle))
+            ModelState.AddModelError(nameof(model.TaskTitle), "Task title is required.");
+
+        if (string.IsNullOrWhiteSpace(model.TaskType))
+            ModelState.AddModelError(nameof(model.TaskType), "Task type is required.");
+
+        var allowedStatuses = new[] { "Pending", "In Progress", "Completed", "Cancelled" };
+        if (!allowedStatuses.Contains(model.Status))
+            ModelState.AddModelError(nameof(model.Status), "Select a valid task status.");
+
+        if (!ModelState.IsValid)
+            return View(model);
+
+        task.TaskTitle = model.TaskTitle;
+        task.TaskType = model.TaskType;
+        task.Description = model.Description;
+        task.DueDate = model.DueDate;
+        task.Priority = model.Priority;
+        task.Status = model.Status;
+        if (task.Status != "Completed")
+            task.CompletedDate = null;
+        task.Notes = model.Notes;
+        task.ModifiedDate = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = "Follow-up task successfully updated.";
+
+        return RedirectToAction(nameof(Details),
+            new { id = task.JobApplicationId });
+    }
+
+    // Mark a follow-up task as completed.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CompleteTask(int id, bool returnToDashboard = false)
+    {
+        var task = await _context.JobFollowUpTasks
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (task == null)
+            return NotFound();
+
+        if (task.Status != "Completed")
+        {
+            task.Status = "Completed";
+            task.CompletedDate = DateTime.UtcNow;
+            task.ModifiedDate = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Follow-up task marked as completed.";
+        }
+
+        return RedirectToAction(nameof(Details),
+            new { id = task.JobApplicationId });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Delete(int? id)
+    {
+        if (id == null)
+            return NotFound();
+
+        var application = await _context.JobApplications
+            .Include(a => a.JobOpportunity)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (application == null)
+            return NotFound();
+
+        return View(application);
+    }
+
+    [HttpPost, ActionName("Delete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        var application = await _context.JobApplications
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (application == null)
+            return NotFound();
+
+        _context.JobApplications.Remove(application);
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] =
+            "Job application successfully deleted.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+}

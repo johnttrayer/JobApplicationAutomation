@@ -1,0 +1,219 @@
+﻿@model JobApplicationAutomation.Data.Entities.JobProfile
+
+@{
+    ViewData["Title"] = "Edit Professional Profile";
+}
+
+<h1>Edit Professional Profile</h1>
+
+<p class="text-muted">
+    Update your professional information and qualifications.
+</p>
+
+<hr />
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="CreatedDate" />
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All"
+             class="alert alert-danger"></div>
+    }
+
+    <div class="row">
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="ProfileName" class="form-label">
+                Profile Name
+            </label>
+            <input asp-for="ProfileName" class="form-control" />
+            <span asp-validation-for="ProfileName"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="FullName" class="form-label">
+                Full Name
+            </label>
+            <input asp-for="FullName" class="form-control" />
+            <span asp-validation-for="FullName"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="Email" class="form-label">
+                Email Address
+            </label>
+            <input asp-for="Email" type="email"
+                   class="form-control" />
+            <span asp-validation-for="Email"
+                  class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="Phone" class="form-label">
+                Phone
+            </label>
+            <input asp-for="Phone" class="form-control" />
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <label asp-for="Location" class="form-label">
+                Location
+            </label>
+            <input asp-for="Location" class="form-control" />
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <label asp-for="ProfessionalSummary" class="form-label">
+                Professional Summary
+            </label>
+            <textarea asp-for="ProfessionalSummary"
+                      class="form-control" rows="5"></textarea>
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <label asp-for="TechnicalSkills" class="form-label">
+                Technical Skills
+            </label>
+            <textarea asp-for="TechnicalSkills"
+                      class="form-control" rows="5"></textarea>
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <label asp-for="WorkHistory" class="form-label">
+                Work History
+            </label>
+            <textarea asp-for="WorkHistory"
+                      class="form-control" rows="7"></textarea>
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <label asp-for="Education" class="form-label">
+                Education
+            </label>
+            <textarea asp-for="Education"
+                      class="form-control" rows="3"></textarea>
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <label asp-for="Certifications" class="form-label">
+                Certifications
+            </label>
+            <textarea asp-for="Certifications"
+                      class="form-control" rows="3"></textarea>
+        </div>
+
+        <hr class="my-4" />
+
+        <h3>Employment Preferences</h3>
+
+        <p class="text-muted">
+            Define the types of positions and work arrangements
+            you want the system to consider.
+        </p>
+
+        <div class="col-md-12 mb-3">
+            <label asp-for="PreferredJobTitles"
+                   class="form-label">Preferred Job Titles</label>
+            <textarea asp-for="PreferredJobTitles"
+                      class="form-control"
+                      rows="2"
+                      placeholder="Senior .NET Developer, Staff Software Engineer, Solutions Architect"></textarea>
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <label asp-for="PreferredIndustries"
+                   class="form-label">Preferred Industries</label>
+            <textarea asp-for="PreferredIndustries"
+                      class="form-control"
+                      rows="2"
+                      placeholder="Enterprise Software, AI, Automation, Financial Technology"></textarea>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="EmploymentTypes"
+                   class="form-label">Employment Types</label>
+            <input asp-for="EmploymentTypes"
+                   class="form-control"
+                   placeholder="Full-time, Contract, Both" />
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="WorkArrangementRequirement"
+                   class="form-label">Work Arrangement Requirement</label>
+            <select asp-for="WorkArrangementRequirement"
+                    class="form-select">
+                <option value="RemoteOnly">Remote Only</option>
+                <option value="RemotePreferred">Remote Preferred</option>
+                <option value="Flexible">Flexible</option>
+            </select>
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <div class="form-check">
+                <input asp-for="ConsiderHybridWithException"
+                       class="form-check-input" />
+                <label asp-for="ConsiderHybridWithException"
+                       class="form-check-label">
+                    Consider hybrid positions when an individual
+                    fully remote exception may be possible
+                </label>
+            </div>
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <label asp-for="GeographicRestrictions"
+                   class="form-label">Geographic Restrictions</label>
+            <textarea asp-for="GeographicRestrictions"
+                      class="form-control"
+                      rows="2"></textarea>
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <label asp-for="CompensationExpectations"
+                   class="form-label">Compensation Expectations</label>
+            <textarea asp-for="CompensationExpectations"
+                      class="form-control"
+                      rows="2"></textarea>
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <label asp-for="AdditionalEmploymentPreferences"
+                   class="form-label">Additional Employment Preferences</label>
+            <textarea asp-for="AdditionalEmploymentPreferences"
+                      class="form-control"
+                      rows="3"></textarea>
+        </div>
+
+        <div class="col-md-12 mb-3">
+            <div class="form-check">
+                <input asp-for="IsActive"
+                       class="form-check-input" />
+                <label asp-for="IsActive"
+                       class="form-check-label">
+                    Active Profile
+                </label>
+            </div>
+        </div>
+
+    </div>
+
+    <hr />
+
+    <button type="submit" class="btn btn-primary">
+        Save Changes
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Cancel
+    </a>
+
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

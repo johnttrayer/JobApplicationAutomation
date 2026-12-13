@@ -1,0 +1,173 @@
+@model IReadOnlyList<JobApplicationAutomation.Data.Entities.JobApplicationDocument>
+@{
+    ViewData["Title"] = "Application Documents";
+    var application = (JobApplicationAutomation.Data.Entities.JobApplication)ViewBag.Application;
+    var relativeFolder = (string?)ViewBag.RelativeFolder;
+    bool folderExists = ViewBag.FolderExists is bool exists && exists;
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h2>Application Documents</h2>
+            <div class="text-muted">
+                @application.JobOpportunity?.CompanyName — @application.JobOpportunity?.JobTitle
+            </div>
+        </div>
+        <a asp-controller="JobApplication"
+           asp-action="Details"
+           asp-route-id="@application.Id"
+           class="btn btn-outline-secondary">Back to Application</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string success)
+    {
+        <div class="alert alert-success">@success</div>
+    }
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5>Application folder</h5>
+            <div><strong>Root:</strong> @ViewBag.RootPath</div>
+
+            @if (!folderExists)
+            {
+                <p class="text-muted mt-2 mb-0">
+                    No application document folder exists yet. It will be created automatically
+                    when the first document is uploaded.
+                </p>
+            }
+            else
+            {
+                <div><strong>Relative folder:</strong> @relativeFolder</div>
+                <div class="mt-3">
+                    <a asp-action="OpenFolder"
+                       asp-route-jobApplicationId="@application.Id"
+                       class="btn btn-outline-primary">Open in Windows Explorer</a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">Add a document</div>
+        <div class="card-body">
+            <form asp-action="Upload"
+                  asp-route-jobApplicationId="@application.Id"
+                  method="post"
+                  enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="documentType">Document type</label>
+                        <select class="form-select" id="documentType" name="documentType">
+                            <option>Resume</option>
+                            <option>Cover Letter</option>
+                            <option>Correspondence</option>
+                            <option>Reference</option>
+                            <option>Job Description</option>
+                            <option>Research</option>
+                            <option selected>Miscellaneous</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="file">File (maximum 25 MB)</label>
+                        <input class="form-control"
+                               type="file"
+                               id="file"
+                               name="file"
+                               accept=".pdf,.doc,.docx,.rtf,.txt,.odt,.jpg,.jpeg,.png"
+                               required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="description">Description</label>
+                        <input class="form-control"
+                               type="text"
+                               id="description"
+                               name="description"
+                               maxlength="1000" />
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary mt-3">Upload Document</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Document catalog</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Document</th>
+                        <th>Type</th>
+                        <th>Version</th>
+                        <th>Status</th>
+                        <th>Added</th>
+                        <th>Size</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-muted p-3">
+                                No documents have been uploaded for this application yet.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var doc in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@doc.FileName</strong>
+                                    @if (!string.IsNullOrWhiteSpace(doc.Description))
+                                    {
+                                        <div class="small text-muted">@doc.Description</div>
+                                    }
+                                </td>
+                                <td>@doc.DocumentType</td>
+                                <td>v@doc.Version</td>
+                                <td>
+                                    @if (doc.IsCurrent)
+                                    {
+                                        <span class="badge bg-success">Current</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Previous</span>
+                                    }
+                                </td>
+                                <td>@doc.CreatedDate.ToLocalTime().ToString("yyyy-MM-dd h:mm tt")</td>
+                                <td>@((doc.FileSizeBytes / 1024.0).ToString("N0")) KB</td>
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <a asp-action="Download"
+                                           asp-route-id="@doc.Id"
+                                           class="btn btn-sm btn-outline-primary">Open / Download</a>
+                                        <form asp-action="Delete"
+                                              asp-route-id="@doc.Id"
+                                              method="post"
+                                              onsubmit="return confirm('Delete this document and its stored file?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

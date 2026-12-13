@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Job Application Automation</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            width: 380px;
+            padding: 15px;
+            color: #333;
+        }
+
+        h3 {
+            margin-top: 0;
+        }
+
+        h4 {
+            margin-bottom: 8px;
+        }
+
+        button {
+            width: 100%;
+            padding: 11px;
+            background: #1769aa;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+
+            button:hover {
+                background: #10548a;
+            }
+
+        input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 9px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        #status,
+        #connectionStatus {
+            margin-top: 12px;
+            font-weight: bold;
+        }
+
+        #results {
+            margin-top: 12px;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .field {
+            margin-bottom: 10px;
+        }
+
+            .field strong {
+                display: block;
+                margin-bottom: 3px;
+            }
+
+        .description {
+            max-height: 180px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+
+        .connection-section {
+            margin-top: 18px;
+            padding-top: 12px;
+            border-top: 1px solid #ddd;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+
+<body>
+    <h3>Job Application Automation</h3>
+
+    <p>Capture the job posting currently open in Indeed.</p>
+
+    <button id="captureButton">
+        Capture Job Posting
+    </button>
+
+    <button id="sendJobButton" disabled>
+        Send Captured Job to Application
+    </button>
+
+    <div id="status" role="status"></div>
+    <div id="results"></div>
+
+    <div class="connection-section">
+        <h4>Application Connection</h4>
+
+        <p class="help-text">
+            Enter the API token configured in the
+            JobApplicationAutomation application.
+        </p>
+
+        <div class="field">
+            <strong>API Token</strong>
+            <input type="password"
+                   id="apiToken"
+                   placeholder="Enter your API token"
+                   autocomplete="off">
+        </div>
+
+        <button id="saveTokenButton">
+            Save Connection
+        </button>
+
+        <button id="testConnectionButton">
+            Test Connection
+        </button>
+
+        <div id="connectionStatus" role="status"></div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>

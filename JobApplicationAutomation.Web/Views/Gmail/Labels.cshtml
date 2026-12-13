@@ -1,0 +1,91 @@
+﻿@model List<JobApplicationAutomation.Web.Models.GmailLabelViewModel>
+
+@{
+    ViewData["Title"] = "Gmail Labels";
+}
+
+<h2>Gmail Labels</h2>
+
+<p class="text-muted">
+    Select the Gmail labels you want JobApplicationAutomation
+    to monitor for job opportunities and recruiter messages.
+</p>
+
+@if (TempData["LabelSelectionMessage"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["LabelSelectionMessage"]
+    </div>
+}
+
+<hr />
+
+@if (Model == null || Model.Count == 0)
+{
+    <div class="alert alert-info">
+        No Gmail labels were returned.
+    </div>
+}
+else
+{
+    <form asp-controller="Gmail"
+          asp-action="SaveLabelSelections"
+          method="post">
+
+        @Html.AntiForgeryToken()
+
+        <div class="mb-3">
+            <strong>Total Labels:</strong> @Model.Count
+            <span class="ms-3">
+                <strong>Selected:</strong>
+                @Model.Count(label => label.IsSelected)
+            </span>
+        </div>
+
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Monitor</th>
+                    <th>Label Name</th>
+                    <th>Label ID</th>
+                    <th>Type</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    <tr>
+                        <td>
+                            <input type="hidden"
+                                   asp-for="@Model[i].Id" />
+
+                            <input type="hidden"
+                                   asp-for="@Model[i].Name" />
+
+                            <input type="hidden"
+                                   asp-for="@Model[i].Type" />
+
+                            <input type="checkbox"
+                                   asp-for="@Model[i].IsSelected"
+                                   class="form-check-input" />
+                        </td>
+                        <td>@Model[i].Name</td>
+                        <td><code>@Model[i].Id</code></td>
+                        <td>@Model[i].Type</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <button type="submit" class="btn btn-primary">
+            Save Selections
+        </button>
+
+    </form>
+}
+
+<a asp-controller="Home"
+   asp-action="Index"
+   class="btn btn-secondary mt-3">
+    Return to Dashboard
+</a>

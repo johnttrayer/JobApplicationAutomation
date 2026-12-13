@@ -1,0 +1,94 @@
+﻿@model JobApplicationAutomation.Services.GmailMessageSyncResult
+
+@{
+    ViewData["Title"] = "Gmail Message Synchronization";
+}
+
+<h2>Gmail Message Synchronization</h2>
+
+<p class="text-muted">
+    Results of synchronizing messages from your selected Gmail labels.
+</p>
+
+<hr />
+
+<div class="row g-3">
+
+    <div class="col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Selected Labels</h6>
+                <h2>@Model.SelectedLabelsCount</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Messages Retrieved</h6>
+                <h2>@Model.RetrievedCount</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">New Messages Saved</h6>
+                <h2 class="text-success">@Model.NewMessagesCount</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Duplicates Skipped</h6>
+                <h2 class="text-secondary">@Model.DuplicateCount</h2>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@if (Model.SelectedLabelsCount == 0)
+{
+    <div class="alert alert-warning mt-4">
+        No Gmail labels are currently selected for monitoring.
+        Visit Gmail Labels to select the labels you want to monitor.
+    </div>
+}
+else if (Model.NewMessagesCount > 0)
+{
+    <div class="alert alert-success mt-4">
+        Message synchronization completed successfully.
+        @Model.NewMessagesCount new messages were saved to the database.
+    </div>
+}
+else
+{
+    <div class="alert alert-info mt-4">
+        Synchronization completed. No new messages were found.
+    </div>
+}
+
+<div class="mt-4">
+    <a asp-controller="Gmail"
+       asp-action="TestMessages"
+       class="btn btn-primary">
+        View Retrieved Messages
+    </a>
+
+    <a asp-controller="Gmail"
+       asp-action="Labels"
+       class="btn btn-secondary">
+        Manage Gmail Labels
+    </a>
+
+    <a asp-controller="Home"
+       asp-action="Index"
+       class="btn btn-outline-secondary">
+        Dashboard
+    </a>
+</div>

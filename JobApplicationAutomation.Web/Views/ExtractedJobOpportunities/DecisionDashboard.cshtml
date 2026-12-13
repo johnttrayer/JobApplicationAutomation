@@ -1,0 +1,113 @@
+﻿@model JobApplicationAutomation.Web.Models.OpportunityDecisionDashboardViewModel
+
+@{
+    ViewData["Title"] = "Opportunity Decision Dashboard";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2>Opportunity Decision Dashboard</h2>
+            <p class="text-muted mb-0">Review your application decisions and the follow-up actions recorded for each opportunity.</p>
+        </div>
+        <a asp-controller="ExtractedJobOpportunities" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-list-ul"></i> All Extracted Opportunities
+        </a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-xl col-md-4 col-sm-6"><a asp-action="DecisionDashboard" class="text-decoration-none"><div class="card h-100"><div class="card-body"><h6 class="text-muted">All Opportunities</h6><h3>@Model.TotalCount</h3></div></div></a></div>
+        <div class="col-xl col-md-4 col-sm-6"><a asp-action="DecisionDashboard" asp-route-decision="Undecided" class="text-decoration-none"><div class="card h-100"><div class="card-body"><h6 class="text-muted">Undecided</h6><h3>@Model.UndecidedCount</h3></div></div></a></div>
+        <div class="col-xl col-md-4 col-sm-6"><a asp-action="DecisionDashboard" asp-route-decision="Apply" class="text-decoration-none"><div class="card h-100"><div class="card-body"><h6 class="text-muted">Apply</h6><h3>@Model.ApplyCount</h3></div></div></a></div>
+        <div class="col-xl col-md-4 col-sm-6"><a asp-action="DecisionDashboard" asp-route-decision="Conditional Match" class="text-decoration-none"><div class="card h-100"><div class="card-body"><h6 class="text-muted">Conditional Match</h6><h3>@Model.ConditionalMatchCount</h3></div></div></a></div>
+        <div class="col-xl col-md-4 col-sm-6"><a asp-action="DecisionDashboard" asp-route-decision="Contact Recruiter" class="text-decoration-none"><div class="card h-100"><div class="card-body"><h6 class="text-muted">Contact Recruiter</h6><h3>@Model.ContactRecruiterCount</h3></div></div></a></div>
+        <div class="col-xl col-md-4 col-sm-6"><a asp-action="DecisionDashboard" asp-route-decision="Deprioritize" class="text-decoration-none"><div class="card h-100"><div class="card-body"><h6 class="text-muted">Deprioritize</h6><h3>@Model.DeprioritizeCount</h3></div></div></a></div>
+        <div class="col-xl col-md-4 col-sm-6"><a asp-action="DecisionDashboard" asp-route-decision="Pass" class="text-decoration-none"><div class="card h-100"><div class="card-body"><h6 class="text-muted">Pass</h6><h3>@Model.PassCount</h3></div></div></a></div>
+    </div>
+
+    <form asp-controller="ExtractedJobOpportunities" asp-action="DecisionDashboard" method="get" class="card card-body mb-3">
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-4 col-md-6">
+                <label for="search" class="form-label">Search opportunities</label>
+                <input id="search" name="search" value="@Model.Search" class="form-control" placeholder="Job title, company, or location" />
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <label for="decision" class="form-label">Application Decision</label>
+                <select id="decision" name="decision" class="form-select">
+                    <option value="">All decisions</option>
+                    <option value="Undecided" selected="@(Model.SelectedDecision == "Undecided")">Undecided</option>
+                    <option value="Apply" selected="@(Model.SelectedDecision == "Apply")">Apply</option>
+                    <option value="Conditional Match" selected="@(Model.SelectedDecision == "Conditional Match")">Conditional Match</option>
+                    <option value="Contact Recruiter" selected="@(Model.SelectedDecision == "Contact Recruiter")">Contact Recruiter</option>
+                    <option value="Deprioritize" selected="@(Model.SelectedDecision == "Deprioritize")">Deprioritize</option>
+                    <option value="Pass" selected="@(Model.SelectedDecision == "Pass")">Pass</option>
+                </select>
+            </div>
+            <div class="col-lg-4">
+                <button type="submit" class="btn btn-primary">Apply Filters</button>
+                <a asp-action="DecisionDashboard" class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0">Decision Records</h5>
+        <span class="text-muted">Showing @Model.FilteredCount matching opportunities</span>
+    </div>
+
+    @if (Model.Opportunities.Count == 0)
+    {
+        <div class="alert alert-secondary">No opportunities match the selected filters.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Opportunity</th>
+                        <th>Location / Arrangement</th>
+                        <th>Decision</th>
+                        <th>Professional Match</th>
+                        <th>Employment Feasibility</th>
+                        <th>Next Action / Follow-up</th>
+                        <th>Decision Updated</th>
+                        <th>Review Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Opportunities)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@item.JobTitle</strong><br />
+                                <span class="text-muted">@item.CompanyName</span>
+                            </td>
+                            <td>
+                                @item.Location<br />
+                                <span class="text-muted">@item.WorkArrangement</span>
+                            </td>
+                            <td>
+                                @if (string.IsNullOrWhiteSpace(item.ApplicationDecision))
+                                { <span class="badge bg-secondary">Undecided</span> }
+                                else
+                                { <span class="badge bg-primary">@item.ApplicationDecision</span> }
+                            </td>
+                            <td>@(item.ProfessionalMatchScore.HasValue ? $"{item.ProfessionalMatchScore}%" : "N/A")</td>
+                            <td>@(item.EmploymentFeasibilityScore.HasValue ? $"{item.EmploymentFeasibilityScore}%" : "N/A")</td>
+                            <td style="min-width: 260px; white-space: pre-wrap;">
+                                @(string.IsNullOrWhiteSpace(item.RecommendedNextAction) ? "No follow-up action recorded." : item.RecommendedNextAction)
+                            </td>
+                            <td>@(item.DateDecisionMade?.ToLocalTime().ToString("g") ?? "Not decided")</td>
+                            <td>@item.ExtractionStatus</td>
+                            <td>
+                                <a asp-controller="ExtractedJobOpportunities" asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Review</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
