@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -11,91 +11,53 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">JobApplicationAutomation.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+                <a class="navbar-brand fw-semibold" asp-controller="JobApplication" asp-action="ApplicationPipeline">Job Search</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="collapse navbar-collapse" id="mainNavigation">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link" asp-controller="JobApplication" asp-action="ApplicationPipeline">Dashboard</a>
                         </li>
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle text-dark"
-                               href="#"
-                               id="gmailDropdown"
-                               role="button"
-                               data-bs-toggle="dropdown"
-                               aria-expanded="false">
-                                Gmail
-                            </a>
-                            <ul class="dropdown-menu" aria-labelledby="gmailDropdown">
-                                <li>
-                                    <a class="dropdown-item"
-                                       asp-controller="Gmail"
-                                       asp-action="Messages">
-                                        Retrieved Gmail Messages
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item"
-                                       asp-controller="Gmail"
-                                       asp-action="Labels">
-                                        Manage Gmail Labels
-                                    </a>
-                                </li>
+                            <a class="nav-link dropdown-toggle" href="#" id="messagesMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">Messages</a>
+                            <ul class="dropdown-menu" aria-labelledby="messagesMenu">
+                                <li><a class="dropdown-item fw-semibold" asp-controller="Gmail" asp-action="SyncMessages">Synchronize Messages</a></li>
+                                <li><a class="dropdown-item" asp-controller="Gmail" asp-action="Messages">Retrieved Messages</a></li>
                                 <li><hr class="dropdown-divider" /></li>
-                                <li>
-                                    <a class="dropdown-item"
-                                       asp-controller="Gmail"
-                                       asp-action="MessageTriage">
-                                        Message Triage
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item"
-                                       asp-controller="Gmail"
-                                       asp-action="ClassifyMessages">
-                                        Classify Messages
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item"
-                                       asp-controller="Gmail"
-                                       asp-action="ExtractJobOpportunities">
-                                        Extract Job Opportunities
-                                    </a>
-                                </li>
+                                <li><a class="dropdown-item" asp-controller="Gmail" asp-action="MessageTriage">Message Triage</a></li>
+                                <li><a class="dropdown-item" asp-controller="Gmail" asp-action="ClassifyMessages">Classify Messages</a></li>
+                                <li><a class="dropdown-item" asp-controller="Gmail" asp-action="ExtractJobOpportunities">Extract Opportunities</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><a class="dropdown-item" asp-controller="Gmail" asp-action="Labels">Gmail Labels & Settings</a></li>
                             </ul>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="ExtractedJobOpportunities"
-                               asp-action="Index">
-                                Extracted Opportunities
-                            </a>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="opportunitiesMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">Opportunities</a>
+                            <ul class="dropdown-menu" aria-labelledby="opportunitiesMenu">
+                                <li><a class="dropdown-item" asp-controller="ExtractedJobOpportunities" asp-action="Index">Extracted Opportunities</a></li>
+                                <li><a class="dropdown-item" asp-controller="ExtractedJobOpportunities" asp-action="DecisionDashboard">Decision Review</a></li>
+                                <li><a class="dropdown-item" asp-controller="JobOpportunity" asp-action="Index">Approved Opportunities</a></li>
+                            </ul>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="JobApplication"
-                               asp-action="ApplicationPipeline">
-                                Application Pipeline
-                            </a>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="applicationsMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">Applications</a>
+                            <ul class="dropdown-menu" aria-labelledby="applicationsMenu">
+                                <li><a class="dropdown-item" asp-controller="JobApplication" asp-action="Index">All Applications</a></li>
+                                <li><a class="dropdown-item" asp-controller="JobApplication" asp-action="FollowUpTasks">Follow-up Tasks</a></li>
+                            </ul>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
-                               asp-controller="JobApplication"
-                               asp-action="FollowUpTasks">
-                                Follow-up Tasks
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="profileMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">Profile & Documents</a>
+                            <ul class="dropdown-menu" aria-labelledby="profileMenu">
+                                <li><a class="dropdown-item" asp-controller="JobProfile" asp-action="Index">Job Profiles</a></li>
+                            </ul>
                         </li>
                     </ul>
+                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Home" asp-action="Privacy">Privacy</a>
                 </div>
             </div>
         </nav>

@@ -1,4 +1,4 @@
-﻿@using System.Text.Json
+@using System.Text.Json
 @using JobApplicationAutomation.Services.Models
 
 @model IEnumerable<JobApplicationAutomation.Data.Entities.ExtractedJobOpportunity>
@@ -18,17 +18,7 @@
             </p>
         </div>
 
-        <a asp-controller="ExtractedJobOpportunities"
-           asp-action="DecisionDashboard"
-           class="btn btn-outline-success">
-            <i class="bi bi-kanban"></i> Decision Dashboard
-        </a>
 
-        <a asp-controller="JobOpportunity"
-           asp-action="Index"
-           class="btn btn-outline-secondary">
-            Approved Opportunities
-        </a>
 
         <a asp-controller="ExtractedJobOpportunities"
            asp-action="OpenIndeed"
@@ -53,48 +43,11 @@
         </div>
     }
 
-    <div class="row mb-3">
-        <div class="col-md-3">
-            <div class="card">
-                <div class="card-body">
-                    <h6 class="text-muted">Total Extracted</h6>
-                    <h3>@ViewBag.TotalCount</h3>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card">
-                <div class="card-body">
-                    <h6 class="text-muted">Pending Review</h6>
-                    <h3>
-                        @ViewBag.PendingReviewCount
-                    </h3>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card">
-                <div class="card-body">
-                    <h6 class="text-muted">Approved</h6>
-                    <h3>
-                        @ViewBag.ApprovedCount
-                    </h3>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card">
-                <div class="card-body">
-                    <h6 class="text-muted">Rejected</h6>
-                    <h3>
-                        @ViewBag.RejectedCount
-                    </h3>
-                </div>
-            </div>
-        </div>
+    <div class="row g-3 mb-3">
+        <div class="col-md-3"><a asp-action="Index" class="text-decoration-none text-reset"><div class="card h-100"><div class="card-body"><h6 class="text-muted">Total Extracted</h6><h3>@ViewBag.TotalCount</h3><span class="small text-primary">View all</span></div></div></a></div>
+        <div class="col-md-3"><a asp-action="Index" asp-route-extractionStatus="PendingReview" class="text-decoration-none text-reset"><div class="card h-100"><div class="card-body"><h6 class="text-muted">Pending Review</h6><h3>@ViewBag.PendingReviewCount</h3><span class="small text-primary">Review pending items</span></div></div></a></div>
+        <div class="col-md-3"><a asp-action="Index" asp-route-extractionStatus="Approved" class="text-decoration-none text-reset"><div class="card h-100"><div class="card-body"><h6 class="text-muted">Approved</h6><h3>@ViewBag.ApprovedCount</h3><span class="small text-primary">View approved items</span></div></div></a></div>
+        <div class="col-md-3"><a asp-action="Index" asp-route-extractionStatus="Rejected" class="text-decoration-none text-reset"><div class="card h-100"><div class="card-body"><h6 class="text-muted">Rejected</h6><h3>@ViewBag.RejectedCount</h3><span class="small text-primary">View rejected items</span></div></div></a></div>
     </div>
 
     <form asp-controller="ExtractedJobOpportunities"

@@ -1,6 +1,6 @@
 @model JobApplicationAutomation.Web.Models.ManualJobPostingReviewViewModel
 @{
-    ViewData["Title"] = "Review Pasted Job Posting";
+    ViewData["Title"] = "Review Additional Job Information";
     var review = Model.Review;
     var current = Model.Opportunity;
     var posting = Model.Extraction;
@@ -10,7 +10,7 @@
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
-            <h2>Review Pasted Job Posting</h2>
+            <h2>Review Additional Job Information</h2>
             <p class="text-muted mb-0">Review the extracted information before applying any changes.</p>
         </div>
         <a asp-action="Details" asp-route-id="@current.Id" class="btn btn-outline-secondary">Return to Opportunity</a>
@@ -57,7 +57,7 @@
         </div>
         <div class="col-lg-6">
             <div class="card h-100">
-                <div class="card-header"><strong>Pasted Posting Extraction</strong></div>
+                <div class="card-header"><strong>Additional Information Extracted</strong></div>
                 <div class="card-body">
                     <dl class="row mb-0">
                         <dt class="col-sm-4">Employer</dt><dd class="col-sm-8">@posting.CompanyName</dd>
@@ -74,7 +74,7 @@
     </div>
 
     <div class="card mb-4">
-        <div class="card-header"><strong>Posting Detail Comparison</strong></div>
+        <div class="card-header"><strong>Opportunity Information Comparison</strong></div>
         <div class="table-responsive">
             <table class="table table-striped mb-0">
                 <thead><tr><th>Field</th><th>Existing Opportunity</th><th>Pasted Posting</th></tr></thead>
@@ -138,7 +138,7 @@
 
     <div class="accordion mb-4" id="sourceAudit">
         <div class="accordion-item">
-            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#rawSource">Original pasted source (retained in review history)</button></h2>
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#rawSource">Original source content (retained in review history)</button></h2>
             <div id="rawSource" class="accordion-collapse collapse" data-bs-parent="#sourceAudit">
                 <div class="accordion-body">
                     @if (!string.IsNullOrWhiteSpace(review.SourceUrl))
@@ -162,7 +162,7 @@
                 }
                 else
                 {
-                    <p>Confirm to replace the existing opportunity's employer/title and available posting details with the pasted posting. Missing extracted values will not erase existing fields.</p>
+                    <p>Confirm to replace the existing opportunity's employer/title and available posting details with the additional information. Missing extracted values will not erase existing fields.</p>
                 }
                 <form asp-action="ApplyPostingReview" method="post">
                     @Html.AntiForgeryToken()
@@ -170,14 +170,14 @@
                     @if (matched)
                     {
                         <button type="submit" name="decision" value="Supplement" class="btn btn-success"
-                                onclick="return confirm('Supplement this opportunity with the pasted posting details?');">
+                                onclick="return confirm('Supplement this opportunity with the additional information details?');">
                             Confirm Supplement
                         </button>
                     }
                     else
                     {
                         <button type="submit" name="decision" value="Replace" class="btn btn-danger"
-                                onclick="return confirm('The employer or title differs. Replace the existing opportunity details with this pasted posting?');">
+                                onclick="return confirm('The employer or title differs. Replace the existing opportunity details with this additional information?');">
                             Confirm Replacement
                         </button>
                     }

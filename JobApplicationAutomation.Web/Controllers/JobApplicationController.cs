@@ -1,4 +1,4 @@
-﻿
+
 using JobApplicationAutomation.Data.Context;
 using JobApplicationAutomation.Data.Entities;
 using JobApplicationAutomation.Web.Models;
@@ -19,7 +19,7 @@ public class JobApplicationController : Controller
         _context = context;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? stage)
     {
         var applications = await _context.JobApplications
             .Include(a => a.JobOpportunity)
@@ -27,6 +27,42 @@ public class JobApplicationController : Controller
             .OrderByDescending(a => a.DateApplied ?? a.CreatedDate)
             .ToListAsync();
 
+        bool IsClosed(string? status)
+        {
+            var value = (status ?? string.Empty).Trim();
+            return value.Contains("reject", StringComparison.OrdinalIgnoreCase)
+                || value.Contains("withdraw", StringComparison.OrdinalIgnoreCase)
+                || value.Contains("hire", StringComparison.OrdinalIgnoreCase)
+                || value.Equals("Closed", StringComparison.OrdinalIgnoreCase);
+        }
+
+        bool IsNotApplied(string? status) => string.Equals(
+            (status ?? string.Empty).Trim(), "Not Applied", StringComparison.OrdinalIgnoreCase);
+        bool IsRecruiterContact(string? status) =>
+            (status ?? string.Empty).Contains("recruiter", StringComparison.OrdinalIgnoreCase)
+            || (status ?? string.Empty).Contains("contact", StringComparison.OrdinalIgnoreCase);
+        bool IsInterviewing(string? status) =>
+            (status ?? string.Empty).Contains("interview", StringComparison.OrdinalIgnoreCase);
+        bool IsOffer(string? status) =>
+            (status ?? string.Empty).Contains("offer", StringComparison.OrdinalIgnoreCase);
+        bool IsApplied(string? status) =>
+            !IsNotApplied(status)
+            && (status ?? string.Empty).Contains("applied", StringComparison.OrdinalIgnoreCase)
+            && !IsClosed(status) && !IsRecruiterContact(status)
+            && !IsInterviewing(status) && !IsOffer(status);
+
+        applications = (stage ?? string.Empty).ToLowerInvariant() switch
+        {
+            "notapplied" => applications.Where(a => IsNotApplied(a.ApplicationStatus)).ToList(),
+            "applied" => applications.Where(a => IsApplied(a.ApplicationStatus)).ToList(),
+            "recruiter" => applications.Where(a => IsRecruiterContact(a.ApplicationStatus)).ToList(),
+            "interviewing" => applications.Where(a => IsInterviewing(a.ApplicationStatus)).ToList(),
+            "offers" => applications.Where(a => IsOffer(a.ApplicationStatus)).ToList(),
+            "closed" => applications.Where(a => IsClosed(a.ApplicationStatus)).ToList(),
+            _ => applications
+        };
+
+        ViewBag.SelectedStage = stage ?? string.Empty;
         return View(applications);
     }
 

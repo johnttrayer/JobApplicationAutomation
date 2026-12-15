@@ -139,16 +139,14 @@
         </div>
     </div>
 
-    <!-- Generic Job Posting Intake -->
+    <!-- Additional Opportunity Information Intake -->
     <div class="card mb-4" id="genericJobPostingIntake">
         <div class="card-header">
-            <strong><i class="bi bi-clipboard-plus"></i> Generic Job Posting Intake</strong>
+            <strong><i class="bi bi-clipboard-plus"></i> Analyze Additional Job Information</strong>
         </div>
         <div class="card-body">
             <p class="text-muted">
-                Paste a job posting copied from any job board, employer website, email, or document.
-                Plain text and raw HTML are accepted. The AI will extract the full description and
-                other details that are actually present in the supplied content.
+                Use this when the original opportunity contains only a brief summary or recruiter email and you have additional information to analyze. You do not need a formal job posting. Paste a recruiter email, job summary, employer posting, or relevant document text. Plain text and raw HTML are accepted. The AI extracts only details actually present in the supplied material; it does not search for missing information or contact the recruiter.
             </p>
 
             <form asp-controller="ExtractedJobOpportunities"
@@ -166,26 +164,25 @@
                            maxlength="2048"
                            value="@(ViewBag.ManualPostingSourceUrl ?? string.Empty)"
                            placeholder="https://www.example.com/careers/job-posting" />
-                    <div class="form-text">Enter the page where you viewed the posting, if available.</div>
+                    <div class="form-text">Enter the source page URL if the information came from a web page. Leave blank for email or document content.</div>
                 </div>
 
                 <div class="mb-3">
-                    <label for="rawJobPostingContent" class="form-label">Raw Job Posting Text or HTML</label>
+                    <label for="rawJobPostingContent" class="form-label">Additional Job Information (email, summary, posting, or document)</label>
                     <textarea id="rawJobPostingContent"
                               name="rawPostingContent"
                               class="form-control"
                               rows="12"
                               maxlength="100000"
-                              placeholder="Paste the complete job posting here. Plain text and HTML are both accepted."
+                              placeholder="Paste the recruiter email, job summary, or complete job posting here. Include all available details; do not add assumptions."
                               spellcheck="false">@(ViewBag.ManualPostingRawContent ?? string.Empty)</textarea>
                     <div class="form-text">
-                        Maximum 100,000 characters. Include the complete description, responsibilities,
-                        qualifications, salary, work arrangement, and employment conditions when available.
+                        Maximum 100,000 characters. Include responsibilities, qualifications, compensation, work arrangement, and employment conditions when available. Information not stated in the source will remain unknown.
                     </div>
                 </div>
 
                 <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-robot"></i> Analyze and Match Posting
+                    <i class="bi bi-robot"></i> Analyze and Compare Information
                 </button>
                 <span class="text-muted small ms-2">
                     Analysis only: this step will not change the existing opportunity.
@@ -195,7 +192,7 @@
         @if (ViewBag.PendingManualReviewId != null)
         {
             <div class="alert alert-warning mt-3 mb-0 d-flex justify-content-between align-items-center">
-                <span>A pasted job posting review is awaiting your decision.</span>
+                <span>An additional-information review is awaiting your decision.</span>
                 <a asp-controller="ExtractedJobOpportunities"
                    asp-action="ReviewPosting"
                    asp-route-reviewId="@ViewBag.PendingManualReviewId"
@@ -208,7 +205,7 @@
                asp-action="PostingReviewHistory"
                asp-route-id="@Model.Id"
                class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-clock-history"></i> Pasted Posting Review History
+                <i class="bi bi-clock-history"></i> Information Review History
             </a>
         </div>
     </div>
@@ -217,7 +214,7 @@
     {
         <div class="card border-primary mb-4" id="manualPostingAnalysisResults">
             <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                <strong><i class="bi bi-clipboard-check"></i> AI Job Posting Extraction Results</strong>
+                <strong><i class="bi bi-clipboard-check"></i> AI Additional Information Analysis</strong>
                 <span class="badge bg-light text-dark">Confidence: @manualPostingExtraction.ExtractionConfidence%</span>
             </div>
             <div class="card-body">

@@ -1,4 +1,4 @@
-﻿@model JobApplicationAutomation.Web.Models.ApplicationPipelineDashboardViewModel
+@model JobApplicationAutomation.Web.Models.ApplicationPipelineDashboardViewModel
 
 @{
     ViewData["Title"] = "Application Pipeline";
@@ -11,12 +11,15 @@
             Track opportunities from discovery through application, interviews, and outcomes.
         </p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-controller="Gmail" asp-action="SyncMessages" class="btn btn-success">
+            <i class="bi bi-arrow-repeat"></i> Synchronize Messages
+        </a>
         <a asp-controller="ExtractedJobOpportunities" asp-action="Index" class="btn btn-outline-primary">
-            View Opportunities
+            Extracted Opportunities
         </a>
         <a asp-controller="JobApplication" asp-action="Index" class="btn btn-primary">
-            View Applications
+            All Applications
         </a>
     </div>
 </div>
@@ -27,8 +30,9 @@
         <div class="card h-100 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Discovered</div>
-                <div class="fs-2 fw-semibold">@Model.DiscoveredOpportunities</div>
-                <a asp-controller="ExtractedJobOpportunities" asp-action="Index" class="small">View opportunities</a>
+                <a asp-controller="ExtractedJobOpportunities" asp-action="Index" class="text-decoration-none text-reset">
+                    <div class="fs-2 fw-semibold">@Model.DiscoveredOpportunities</div><span class="small text-primary">View opportunities</span>
+                </a>
             </div>
         </div>
     </div>
@@ -36,8 +40,9 @@
         <div class="card h-100 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Evaluated</div>
-                <div class="fs-2 fw-semibold">@Model.EvaluatedOpportunities</div>
-                <span class="small text-muted">AI evaluation saved</span>
+                <a asp-controller="ExtractedJobOpportunities" asp-action="Index" asp-route-evaluationStatus="Evaluated" class="text-decoration-none text-reset">
+                    <div class="fs-2 fw-semibold">@Model.EvaluatedOpportunities</div><span class="small text-primary">View evaluated</span>
+                </a>
             </div>
         </div>
     </div>
@@ -45,8 +50,9 @@
         <div class="card h-100 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Approved</div>
-                <div class="fs-2 fw-semibold">@Model.ApprovedOpportunities</div>
-                <span class="small text-muted">Review status</span>
+                <a asp-controller="ExtractedJobOpportunities" asp-action="Index" asp-route-extractionStatus="Approved" class="text-decoration-none text-reset">
+                    <div class="fs-2 fw-semibold">@Model.ApprovedOpportunities</div><span class="small text-primary">View approved</span>
+                </a>
             </div>
         </div>
     </div>
@@ -85,8 +91,7 @@
         <div class="card h-100 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Not applied</div>
-                <div class="fs-2 fw-semibold">@Model.NotAppliedCount</div>
-                <span class="small text-muted">Tracking records only</span>
+                <a asp-action="Index" asp-route-stage="NotApplied" class="text-decoration-none text-reset"><div class="fs-2 fw-semibold">@Model.NotAppliedCount</div><span class="small text-primary">View not applied</span></a>
             </div>
         </div>
     </div>
@@ -94,8 +99,7 @@
         <div class="card h-100 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Applied</div>
-                <div class="fs-2 fw-semibold">@Model.AppliedCount</div>
-                <span class="small text-muted">Submitted applications</span>
+                <a asp-action="Index" asp-route-stage="Applied" class="text-decoration-none text-reset"><div class="fs-2 fw-semibold">@Model.AppliedCount</div><span class="small text-primary">View submitted</span></a>
             </div>
         </div>
     </div>
@@ -103,8 +107,7 @@
         <div class="card h-100 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Recruiter contact</div>
-                <div class="fs-2 fw-semibold">@Model.RecruiterContactCount</div>
-                <span class="small text-muted">Recruiter stage</span>
+                <a asp-action="Index" asp-route-stage="Recruiter" class="text-decoration-none text-reset"><div class="fs-2 fw-semibold">@Model.RecruiterContactCount</div><span class="small text-primary">View recruiter contacts</span></a>
             </div>
         </div>
     </div>
@@ -112,8 +115,7 @@
         <div class="card h-100 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Interviewing</div>
-                <div class="fs-2 fw-semibold">@Model.InterviewingCount</div>
-                <span class="small text-muted">Interview stage</span>
+                <a asp-action="Index" asp-route-stage="Interviewing" class="text-decoration-none text-reset"><div class="fs-2 fw-semibold">@Model.InterviewingCount</div><span class="small text-primary">View interviews</span></a>
             </div>
         </div>
     </div>
@@ -121,8 +123,7 @@
         <div class="card h-100 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Offers</div>
-                <div class="fs-2 fw-semibold">@Model.OfferCount</div>
-                <span class="small text-muted">Offer stage</span>
+                <a asp-action="Index" asp-route-stage="Offers" class="text-decoration-none text-reset"><div class="fs-2 fw-semibold">@Model.OfferCount</div><span class="small text-primary">View offers</span></a>
             </div>
         </div>
     </div>
@@ -130,8 +131,7 @@
         <div class="card h-100 shadow-sm">
             <div class="card-body">
                 <div class="text-muted small">Closed</div>
-                <div class="fs-2 fw-semibold">@Model.ClosedCount</div>
-                <span class="small text-muted">Rejected, withdrawn, hired, closed</span>
+                <a asp-action="Index" asp-route-stage="Closed" class="text-decoration-none text-reset"><div class="fs-2 fw-semibold">@Model.ClosedCount</div><span class="small text-primary">View closed records</span></a>
             </div>
         </div>
     </div>
