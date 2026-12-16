@@ -1,0 +1,43 @@
+@model JobApplicationAutomation.Web.Models.DirectJobIntakeViewModel
+@{
+    ViewData["Title"] = "Create Application from Job Description";
+}
+
+<div class="container mt-4" style="max-width: 1100px;">
+    <div class="mb-4">
+        <h2>Create Application from Job Description</h2>
+        <p class="text-muted mb-1">Start with a job posting instead of going through Gmail message synchronization and opportunity review.</p>
+        <p class="small text-muted">Paste the complete job description. You may also include the posting URL. AI will extract the job details and evaluate the opportunity against your active Job Profile.</p>
+    </div>
+
+    <div class="alert alert-info">
+        <strong>Direct intake:</strong> The opportunity will be created as Approved and an application record will be created after extraction and AI evaluation complete. The AI recommendation is retained for your information but will not prevent application creation. Automated employer research is not performed by this workflow.
+    </div>
+
+    <form asp-action="Create" method="post" class="card shadow-sm">
+        @Html.AntiForgeryToken()
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="mb-3">
+                <label asp-for="PostingUrl" class="form-label"></label>
+                <input asp-for="PostingUrl" class="form-control" placeholder="https://..." />
+                <span asp-validation-for="PostingUrl" class="text-danger"></span>
+                <div class="form-text">Optional. If included, this will be saved as the posting/application reference when available.</div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="RawJobDescription" class="form-label"></label>
+                <textarea asp-for="RawJobDescription" class="form-control" rows="18" placeholder="Paste the complete job description here, including responsibilities, qualifications, skills, location, work arrangement, and compensation details..."></textarea>
+                <span asp-validation-for="RawJobDescription" class="text-danger"></span>
+                <div class="form-text">Plain text or copied HTML is accepted. Maximum 100,000 characters. Include as much of the posting as possible for a more complete analysis.</div>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <a asp-controller="JobApplication" asp-action="ApplicationPipeline" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Analyze and Create Application</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
