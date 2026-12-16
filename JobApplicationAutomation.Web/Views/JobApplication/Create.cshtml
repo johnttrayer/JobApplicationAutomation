@@ -1,44 +1,57 @@
-﻿@model JobApplicationAutomation.Data.Entities.JobApplication
+@model JobApplicationAutomation.Data.Entities.JobApplication
 
 @{
     ViewData["Title"] = "Create Job Application";
+    var availableOpportunityCount = ViewBag.AvailableOpportunityCount as int? ?? 0;
 }
 
 <h2>Create Job Application</h2>
+<p class="text-muted">
+    Create an application-tracking record for an existing job opportunity.
+    You can add submission details, recruiter information, and customized documents later.
+</p>
 
 <hr />
+
+@if (TempData["WarningMessage"] is string warningMessage)
+{
+    <div class="alert alert-warning">@warningMessage</div>
+}
 
 @if (!ViewData.ModelState.IsValid)
 {
     <div asp-validation-summary="All" class="alert alert-danger"></div>
 }
 
-<form asp-action="Create" method="post">
+@if (availableOpportunityCount == 0)
+{
+    <div class="alert alert-info">
+        There are currently no opportunities available for a new application. An opportunity can only be used here once; if it already has an application, open that existing application instead.
+    </div>
+}
 
+<form asp-action="Create" method="post">
     <div class="mb-3">
-        <label class="form-label">Job Opportunity</label>
+        <label asp-for="JobOpportunityId" class="form-label">Job Opportunity</label>
         <select asp-for="JobOpportunityId"
                 asp-items="ViewBag.JobOpportunities"
                 class="form-select">
-            <option value="">-- Select a Job Opportunity --</option>
+            <option value="0">-- Select a Job Opportunity --</option>
         </select>
-        <span asp-validation-for="JobOpportunityId"
-              class="text-danger"></span>
+        <span asp-validation-for="JobOpportunityId" class="text-danger"></span>
+        <div class="form-text">
+            Only opportunities without an existing application are listed. The selection associates this application with that opportunity; it does not submit an application to the employer.
+        </div>
     </div>
 
     <div class="mb-3">
-        <label asp-for="DateApplied" class="form-label">
-            Date Applied
-        </label>
-        <input asp-for="DateApplied"
-               type="date"
-               class="form-control" />
+        <label asp-for="DateApplied" class="form-label">Date Applied</label>
+        <input asp-for="DateApplied" type="date" class="form-control" />
+        <div class="form-text">Leave blank until you actually submit the application.</div>
     </div>
 
     <div class="mb-3">
-        <label asp-for="ApplicationStatus" class="form-label">
-            Application Status
-        </label>
+        <label asp-for="ApplicationStatus" class="form-label">Application Status</label>
         <select asp-for="ApplicationStatus" class="form-select">
             <option value="Not Applied">Not Applied</option>
             <option value="Applied">Applied</option>
@@ -52,79 +65,50 @@
         </select>
     </div>
 
+    <h4 class="mt-4">Application Details <small class="text-muted fs-6">(optional)</small></h4>
     <div class="mb-3">
-        <label asp-for="ApplicationMethod" class="form-label">
-            Application Method
-        </label>
+        <label asp-for="ApplicationMethod" class="form-label">Application Method</label>
         <input asp-for="ApplicationMethod" class="form-control"
                placeholder="Company website, LinkedIn, recruiter, etc." />
     </div>
-
     <div class="mb-3">
-        <label asp-for="ApplicationUrl" class="form-label">
-            Application URL
-        </label>
+        <label asp-for="ApplicationUrl" class="form-label">Application URL</label>
         <input asp-for="ApplicationUrl" class="form-control" />
     </div>
-
     <div class="mb-3">
-        <label asp-for="ResumeVersion" class="form-label">
-            Resume Version
-        </label>
+        <label asp-for="ResumeVersion" class="form-label">Resume Version</label>
         <input asp-for="ResumeVersion" class="form-control" />
+        <div class="form-text">You can generate and register a tailored resume after creating this record.</div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="CoverLetter" class="form-label">Cover Letter</label>
+        <textarea asp-for="CoverLetter" class="form-control" rows="4"></textarea>
+        <div class="form-text">You can generate a tailored cover letter after creating this record.</div>
     </div>
 
+    <h4 class="mt-4">Recruiter Information <small class="text-muted fs-6">(optional)</small></h4>
     <div class="mb-3">
-        <label asp-for="CoverLetter" class="form-label">
-            Cover Letter
-        </label>
-        <textarea asp-for="CoverLetter"
-                  class="form-control"
-                  rows="5"></textarea>
-    </div>
-
-    <h4 class="mt-4">Recruiter Information</h4>
-
-    <div class="mb-3">
-        <label asp-for="RecruiterName" class="form-label">
-            Recruiter Name
-        </label>
+        <label asp-for="RecruiterName" class="form-label">Recruiter Name</label>
         <input asp-for="RecruiterName" class="form-control" />
     </div>
-
     <div class="mb-3">
-        <label asp-for="RecruiterEmail" class="form-label">
-            Recruiter Email
-        </label>
+        <label asp-for="RecruiterEmail" class="form-label">Recruiter Email</label>
         <input asp-for="RecruiterEmail" class="form-control" />
     </div>
 
     <div class="mb-3">
-        <label asp-for="FollowUpDate" class="form-label">
-            Follow-Up Date
-        </label>
-        <input asp-for="FollowUpDate"
-               type="date"
-               class="form-control" />
+        <label asp-for="FollowUpDate" class="form-label">Follow-Up Date</label>
+        <input asp-for="FollowUpDate" type="date" class="form-control" />
     </div>
-
     <div class="mb-3">
-        <label asp-for="Notes" class="form-label">
-            Notes
-        </label>
-        <textarea asp-for="Notes"
-                  class="form-control"
-                  rows="4"></textarea>
+        <label asp-for="Notes" class="form-label">Notes</label>
+        <textarea asp-for="Notes" class="form-control" rows="4"></textarea>
     </div>
 
     <div class="mt-4">
-        <button type="submit" class="btn btn-primary">
+        <button type="submit" class="btn btn-primary" @(availableOpportunityCount == 0 ? "disabled" : "")>
             Save Application
         </button>
-
-        <a asp-action="Index" class="btn btn-secondary">
-            Cancel
-        </a>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
     </div>
-
 </form>

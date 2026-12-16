@@ -208,34 +208,88 @@ public class JobApplicationController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(int? jobOpportunityId = null)
     {
-        await LoadJobOpportunities();
-        return View();
+        // The manual Create page is only for opportunities that do not yet
+        // have an application. A supplied ID supports links from opportunity details.
+        bool canPreselect = jobOpportunityId.HasValue &&
+            await _context.JobOpportunities.AnyAsync(j =>
+                j.Id == jobOpportunityId.Value &&
+                !_context.JobApplications.Any(a => a.JobOpportunityId == j.Id));
+
+        if (jobOpportunityId.HasValue && !canPreselect)
+        {
+            TempData["WarningMessage"] =
+                "That opportunity already has an application or is no longer available for application creation.";
+            jobOpportunityId = null;
+        }
+
+        var model = new JobApplication
+        {
+            JobOpportunityId = canPreselect ? jobOpportunityId!.Value : 0,
+            ApplicationStatus = "Not Applied"
+        };
+
+        await LoadAvailableJobOpportunities(jobOpportunityId);
+        return View(model);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(JobApplication application)
     {
-        // Confirm that the selected opportunity exists.
+        // These details are intentionally optional at initial application creation.
+        // Non-nullable string properties otherwise receive implicit MVC Required validation.
+        ModelState.Remove(nameof(JobApplication.ApplicationMethod));
+        ModelState.Remove(nameof(JobApplication.ApplicationUrl));
+        ModelState.Remove(nameof(JobApplication.ResumeVersion));
+        ModelState.Remove(nameof(JobApplication.CoverLetter));
+        ModelState.Remove(nameof(JobApplication.RecruiterName));
+        ModelState.Remove(nameof(JobApplication.RecruiterEmail));
+        ModelState.Remove(nameof(JobApplication.Notes));
+
+        // Confirm that the selected opportunity exists and has not already
+        // been converted into an application.
         bool opportunityExists = await _context.JobOpportunities
             .AnyAsync(j => j.Id == application.JobOpportunityId);
 
         if (!opportunityExists)
         {
             ModelState.AddModelError(
-                "JobOpportunityId",
+                nameof(JobApplication.JobOpportunityId),
                 "Please select a valid job opportunity.");
+        }
+        else
+        {
+            bool applicationAlreadyExists = await _context.JobApplications
+                .AnyAsync(a => a.JobOpportunityId == application.JobOpportunityId);
+
+            if (applicationAlreadyExists)
+            {
+                ModelState.AddModelError(
+                    nameof(JobApplication.JobOpportunityId),
+                    "An application already exists for this opportunity. Open the existing application instead of creating a duplicate.");
+            }
         }
 
         if (!ModelState.IsValid)
         {
-            await LoadJobOpportunities(application.JobOpportunityId);
+            await LoadAvailableJobOpportunities(application.JobOpportunityId);
             return View(application);
         }
 
         application.CreatedDate = DateTime.UtcNow;
+        application.ModifiedDate = null;
+
+        // Empty form inputs can bind as null. Keep the entity's existing
+        // non-null database columns compatible without requiring user input.
+        application.ApplicationMethod ??= string.Empty;
+        application.ApplicationUrl ??= string.Empty;
+        application.ResumeVersion ??= string.Empty;
+        application.CoverLetter ??= string.Empty;
+        application.RecruiterName ??= string.Empty;
+        application.RecruiterEmail ??= string.Empty;
+        application.Notes ??= string.Empty;
 
         if (string.IsNullOrWhiteSpace(application.ApplicationStatus))
         {
@@ -246,11 +300,37 @@ public class JobApplicationController : Controller
         await _context.SaveChangesAsync();
 
         TempData["SuccessMessage"] =
-            "Job application successfully created.";
+            "Job application successfully created. You can now generate the tailored resume and cover letter.";
 
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Details), new { id = application.Id });
     }
 
+    // Create page: show only opportunities that do not already have an application.
+    // Keep the selected opportunity in the list when redisplaying a validation error.
+    private async Task LoadAvailableJobOpportunities(int? selectedId = null)
+    {
+        var opportunities = await _context.JobOpportunities
+            .Where(j =>
+                !_context.JobApplications.Any(a => a.JobOpportunityId == j.Id) ||
+                (selectedId.HasValue && j.Id == selectedId.Value))
+            .OrderBy(j => j.CompanyName)
+            .ThenBy(j => j.JobTitle)
+            .ThenBy(j => j.Location)
+            .ToListAsync();
+
+        ViewBag.JobOpportunities = opportunities.Select(j => new SelectListItem
+        {
+            Value = j.Id.ToString(),
+            Text = $"{j.CompanyName} — {j.JobTitle}" +
+                (string.IsNullOrWhiteSpace(j.Location) ? string.Empty : $" — {j.Location}"),
+            Selected = selectedId.HasValue && j.Id == selectedId.Value
+        }).ToList();
+
+        ViewBag.AvailableOpportunityCount = opportunities.Count;
+    }
+
+    // Edit page: retain the full opportunity list so an existing application
+    // can continue to display its currently associated opportunity.
     private async Task LoadJobOpportunities(int? selectedId = null)
     {
         var opportunities = await _context.JobOpportunities
@@ -259,9 +339,14 @@ public class JobApplicationController : Controller
             .ToListAsync();
 
         ViewBag.JobOpportunities = new SelectList(
-            opportunities,
+            opportunities.Select(j => new
+            {
+                j.Id,
+                DisplayName = $"{j.CompanyName} — {j.JobTitle}" +
+                    (string.IsNullOrWhiteSpace(j.Location) ? string.Empty : $" — {j.Location}")
+            }),
             "Id",
-            "JobTitle",
+            "DisplayName",
             selectedId);
     }
 

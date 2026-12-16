@@ -38,6 +38,8 @@
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" id="opportunitiesMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">Opportunities</a>
                             <ul class="dropdown-menu" aria-labelledby="opportunitiesMenu">
+                                <li><a class="dropdown-item fw-semibold" asp-controller="DirectIntake" asp-action="Create">Create Application from Job Description</a></li>
+                                <li><hr class="dropdown-divider" /></li>
                                 <li><a class="dropdown-item" asp-controller="ExtractedJobOpportunities" asp-action="Index">Extracted Opportunities</a></li>
                                 <li><a class="dropdown-item" asp-controller="ExtractedJobOpportunities" asp-action="DecisionDashboard">Decision Review</a></li>
                                 <li><a class="dropdown-item" asp-controller="JobOpportunity" asp-action="Index">Approved Opportunities</a></li>
