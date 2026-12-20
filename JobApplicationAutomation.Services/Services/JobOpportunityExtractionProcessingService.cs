@@ -237,7 +237,10 @@ public class JobOpportunityExtractionProcessingService
                 Location = opportunity.Location,
                 EmploymentType = opportunity.EmploymentType,
                 WorkArrangement = opportunity.WorkArrangement,
-                SalaryRange = opportunity.SalaryRange,
+                // ExtractedJobOpportunities.SalaryRange is nvarchar(150).
+                // Keep only the salary paragraph and enforce the database limit
+                // so malformed/over-inclusive model output cannot fail the batch.
+                SalaryRange = NormalizeSalaryRange(opportunity.SalaryRange),
                 JobDescription = opportunity.JobDescription,
                 PostingUrl = postingUrl,
                 Source = DetermineSource(message.From),
@@ -280,6 +283,34 @@ public class JobOpportunityExtractionProcessingService
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return result;
+    }
+
+    private static string NormalizeSalaryRange(string? salaryRange)
+    {
+        if (string.IsNullOrWhiteSpace(salaryRange))
+            return string.Empty;
+
+        var normalized = salaryRange.Replace("\r\n", "\n").Trim();
+
+        // The extraction model occasionally includes the paragraph following
+        // the compensation details. SalaryRange should contain compensation
+        // only, so discard subsequent paragraphs before applying the limit.
+        var firstParagraph = normalized
+            .Split("\n\n", 2, StringSplitOptions.None)[0]
+            .Trim();
+
+        if (firstParagraph.Length <= 150)
+            return firstParagraph;
+
+        // Preserve a complete word where possible while guaranteeing that the
+        // value fits the nvarchar(150) column.
+        var truncated = firstParagraph[..150];
+        var lastSpace = truncated.LastIndexOfAny(new[] { ' ', '\t', '\n' });
+
+        if (lastSpace > 0)
+            truncated = truncated[..lastSpace];
+
+        return truncated.Trim();
     }
 
     private static string DetermineSource(string from)

@@ -1,4 +1,4 @@
-
+﻿
 using JobApplicationAutomation.Data.Context;
 using JobApplicationAutomation.Data.Entities;
 using JobApplicationAutomation.Web.Models;
@@ -383,12 +383,20 @@ public class JobApplicationController : Controller
 
         await LoadJobOpportunities(application.JobOpportunityId);
 
+        ViewBag.CompanyName = await _context.JobOpportunities
+            .Where(j => j.Id == application.JobOpportunityId)
+            .Select(j => j.CompanyName)
+            .FirstOrDefaultAsync() ?? string.Empty;
+
         return View(application);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, JobApplication model)
+    public async Task<IActionResult> Edit(
+        int id,
+        JobApplication model,
+        string? companyName)
     {
         if (id != model.Id)
             return NotFound();
@@ -409,27 +417,50 @@ public class JobApplicationController : Controller
                 "Please select a valid job opportunity.");
         }
 
+        // Non-nullable string properties otherwise receive implicit MVC Required validation.
+        ModelState.Remove(nameof(JobApplication.ApplicationMethod));
+        ModelState.Remove(nameof(JobApplication.ApplicationUrl));
+        ModelState.Remove(nameof(JobApplication.ResumeVersion));
+        ModelState.Remove(nameof(JobApplication.CoverLetter));
+        ModelState.Remove(nameof(JobApplication.RecruiterName));
+        ModelState.Remove(nameof(JobApplication.RecruiterEmail));
+        ModelState.Remove(nameof(JobApplication.InterviewNotes));
+        ModelState.Remove(nameof(JobApplication.Notes));
+        ModelState.Remove(nameof(JobApplication.Outcome));
+
         if (!ModelState.IsValid)
         {
             await LoadJobOpportunities(model.JobOpportunityId);
+            ViewBag.CompanyName = companyName ?? string.Empty;
             return View(model);
         }
 
-        // Update editable fields only.
+        var jobOpportunity = await _context.JobOpportunities
+            .FirstOrDefaultAsync(j => j.Id == model.JobOpportunityId);
+
+        if (jobOpportunity == null)
+            return NotFound();
+
+        // Company name belongs to JobOpportunity, not JobApplication.
+        // Updating it here supports recruiter opportunities whose client was
+        // initially undisclosed without duplicating the value in the application.
+        jobOpportunity.CompanyName = companyName?.Trim() ?? string.Empty;
+
+        // Update editable application fields only.
         application.JobOpportunityId = model.JobOpportunityId;
         application.DateApplied = model.DateApplied;
         application.ApplicationStatus = model.ApplicationStatus;
-        application.ApplicationMethod = model.ApplicationMethod;
-        application.ApplicationUrl = model.ApplicationUrl;
-        application.ResumeVersion = model.ResumeVersion;
-        application.CoverLetter = model.CoverLetter;
-        application.RecruiterName = model.RecruiterName;
-        application.RecruiterEmail = model.RecruiterEmail;
+        application.ApplicationMethod = model.ApplicationMethod ?? string.Empty;
+        application.ApplicationUrl = model.ApplicationUrl ?? string.Empty;
+        application.ResumeVersion = model.ResumeVersion ?? string.Empty;
+        application.CoverLetter = model.CoverLetter ?? string.Empty;
+        application.RecruiterName = model.RecruiterName ?? string.Empty;
+        application.RecruiterEmail = model.RecruiterEmail ?? string.Empty;
         application.InterviewDate = model.InterviewDate;
-        application.InterviewNotes = model.InterviewNotes;
+        application.InterviewNotes = model.InterviewNotes ?? string.Empty;
         application.FollowUpDate = model.FollowUpDate;
-        application.Notes = model.Notes;
-        application.Outcome = model.Outcome;
+        application.Notes = model.Notes ?? string.Empty;
+        application.Outcome = model.Outcome ?? string.Empty;
         application.ModifiedDate = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
