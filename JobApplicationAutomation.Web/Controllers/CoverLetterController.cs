@@ -29,11 +29,26 @@ public sealed class CoverLetterController : Controller
     }
 
     [HttpGet("Generate/{jobApplicationId:int}")]
-    public async Task<IActionResult> Generate(int jobApplicationId, CancellationToken cancellationToken)
+    public Task<IActionResult> Generate(int jobApplicationId, CancellationToken cancellationToken)
+        => GenerateDraft(jobApplicationId, includeAccommodationRequest: false, cancellationToken: cancellationToken);
+
+    [HttpPost("Generate/{jobApplicationId:int}")]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> GenerateWithOptions(
+        int jobApplicationId,
+        bool includeAccommodationRequest,
+        CancellationToken cancellationToken)
+        => GenerateDraft(jobApplicationId, includeAccommodationRequest, cancellationToken);
+
+    private async Task<IActionResult> GenerateDraft(
+        int jobApplicationId,
+        bool includeAccommodationRequest,
+        CancellationToken cancellationToken)
     {
         try
         {
-            CoverLetterDraft draft = await _coverLetterService.GenerateDraftAsync(jobApplicationId, cancellationToken);
+            CoverLetterDraft draft = await _coverLetterService.GenerateDraftAsync(
+                jobApplicationId, includeAccommodationRequest, cancellationToken);
             return View("Review", draft);
         }
         catch (KeyNotFoundException)

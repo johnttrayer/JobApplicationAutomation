@@ -6,5 +6,6 @@ public interface ICoverLetterGenerationService
 {
     Task<CoverLetterDraft> GenerateDraftAsync(
         int jobApplicationId,
+        bool includeAccommodationRequest = false,
         CancellationToken cancellationToken = default);
 }

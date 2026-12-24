@@ -1,4 +1,4 @@
-﻿@model JobApplicationAutomation.Data.Entities.JobApplication
+@model JobApplicationAutomation.Data.Entities.JobApplication
 
 @{
     ViewData["Title"] = "Application Details";
@@ -206,9 +206,16 @@ else
         Generate Tailored Resume
     </a>
 
-    <a asp-controller="CoverLetter" asp-action="Generate"
-       asp-route-jobApplicationId="@Model.Id" class="btn btn-outline-success">
-        Generate Cover Letter
-    </a>
+    <form asp-controller="CoverLetter" asp-action="GenerateWithOptions"
+          asp-route-jobApplicationId="@Model.Id" method="post" class="d-inline-flex align-items-center gap-2">
+        <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" name="includeAccommodationRequest"
+                   id="includeAccommodationRequest" value="true" />
+            <label class="form-check-label" for="includeAccommodationRequest">
+                Include remote accommodation request
+            </label>
+        </div>
+        <button type="submit" class="btn btn-outline-success">Generate Cover Letter</button>
+    </form>
 
 </div>
